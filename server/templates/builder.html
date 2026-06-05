@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Builder - AptSheet C2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: #e0e0e0; }
+        .header { background: #2d2d2d; padding: 20px; border-bottom: 2px solid #00ff00; }
+        .header h1 { color: #00ff00; }
+        .header a { color: #888; text-decoration: none; margin-left: 20px; }
+        .header a:hover { color: #00ff00; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        .section { background: #2d2d2d; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .section h2 { color: #00ff00; margin-bottom: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #888; }
+        .form-group select, .form-group input { width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #444; color: #e0e0e0; border-radius: 4px; }
+        .btn { background: #00ff00; color: #000; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 16px; }
+        .btn:hover { background: #00cc00; }
+        .btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+        .btn-secondary { background: #555; color: #fff; }
+        .btn-secondary:hover { background: #666; }
+        .builds-table { width: 100%; margin-top: 20px; }
+        .builds-table th { background: #1a1a1a; padding: 12px; text-align: left; color: #00ff00; }
+        .builds-table td { padding: 12px; border-bottom: 1px solid #1a1a1a; }
+        .builds-table tr:hover { background: #333; }
+        .status { padding: 8px; border-radius: 4px; margin-top: 10px; }
+        .status.success { background: #00442e; border: 1px solid #00ff00; color: #00ff00; }
+        .status.error { background: #440000; border: 1px solid #ff4444; color: #ff4444; }
+        .status.info { background: #002244; border: 1px solid #4488ff; color: #4488ff; }
+        .progress { display: none; margin-top: 10px; }
+        .progress-bar { width: 100%; height: 20px; background: #1a1a1a; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: #00ff00; transition: width 0.3s; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔨 Agent Builder</h1>
+        <a href="/">← Back to Dashboard</a>
+    </div>
+
+    <div class="container">
+        <div class="section">
+            <h2>Build Configuration</h2>
+            <form id="buildForm">
+                <div class="form-group">
+                    <label for="platform">Target Platform</label>
+                    <select id="platform" name="platform">
+                        <option value="current">Current Platform</option>
+                        <option value="windows">Windows</option>
+                        <option value="linux">Linux</option>
+                        <option value="darwin">macOS</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="obfuscation">Obfuscation Level</label>
+                    <select id="obfuscation" name="obfuscation">
+                        <option value="1">Basic - Fast compilation</option>
+                        <option value="2" selected>Medium - Good balance (Recommended)</option>
+                        <option value="3">Maximum - Best stealth (Slower)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Binary Name</label>
+                    <input type="text" id="name" name="name" value="agent" placeholder="e.g., sysupdate, agent">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="stealth" name="stealth">
+                        Enable Maximum Stealth Mode (Anti-VM, Anti-Debug)
+                    </label>
+                </div>
+
+                <button type="submit" class="btn" id="buildBtn">🔨 Build Agent</button>
+            </form>
+
+            <div class="progress" id="buildProgress">
+                <p>Building agent...</p>
+                <div class="progress-bar">
+                    <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="buildStatus"></div>
+        </div>
+
+        <div class="section">
+            <h2>Built Agents</h2>
+            <button class="btn btn-secondary" onclick="loadBuilds()">🔄 Refresh List</button>
+
+            <table class="builds-table" id="buildsTable">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Platform</th>
+                        <th>Size</th>
+                        <th>SHA256</th>
+                        <th>Built</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="buildsBody">
+                    <tr><td colspan="6" style="text-align: center; color: #888;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>⚠️ Important Notes</h2>
+            <ul style="color: #888; line-height: 1.8;">
+                <li><strong>PyInstaller Required:</strong> pip install pyinstaller</li>
+                <li><strong>Cross-compilation:</strong> Build on target platform for best results</li>
+                <li><strong>Obfuscation:</strong> Higher levels = better stealth but slower builds</li>
+                <li><strong>Testing:</strong> Always test built agents in isolated environments first</li>
+                <li><strong>Authorization:</strong> Only deploy in authorized test environments</li>
+                <li><strong>EDR Evasion:</strong> No obfuscation is perfect - modern EDRs may still detect</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Build agent
+        document.getElementById('buildForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById('buildBtn');
+            const progress = document.getElementById('buildProgress');
+            const status = document.getElementById('buildStatus');
+
+            // Get form data
+            const data = {
+                platform: document.getElementById('platform').value,
+                obfuscation: parseInt(document.getElementById('obfuscation').value),
+                name: document.getElementById('name').value,
+                stealth: document.getElementById('stealth').checked
+            };
+
+            // Show progress
+            btn.disabled = true;
+            progress.style.display = 'block';
+            status.innerHTML = '';
+
+            // Simulate progress
+            let progressVal = 0;
+            const progressInterval = setInterval(() => {
+                progressVal += 5;
+                if (progressVal <= 90) {
+                    document.getElementById('progressFill').style.width = progressVal + '%';
+                }
+            }, 500);
+
+            try {
+                const response = await fetch('/api/build/agent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                clearInterval(progressInterval);
+                document.getElementById('progressFill').style.width = '100%';
+
+                const result = await response.json();
+
+                if (result.success) {
+                    status.innerHTML = `
+                        <div class="status success">
+                            <strong>✅ Build Successful!</strong><br>
+                            File: ${result.build.output_file}<br>
+                            Platform: ${result.build.platform}<br>
+                            Size: ${result.build.size_mb.toFixed(2)} MB<br>
+                            SHA256: ${result.build.sha256.substring(0, 32)}...
+                        </div>
+                    `;
+                    loadBuilds();
+                } else {
+                    status.innerHTML = `
+                        <div class="status error">
+                            <strong>❌ Build Failed</strong><br>
+                            Error: ${result.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                clearInterval(progressInterval);
+                status.innerHTML = `
+                    <div class="status error">
+                        <strong>❌ Build Failed</strong><br>
+                        Error: ${error.message}
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                progress.style.display = 'none';
+            }
+        });
+
+        // Load builds
+        async function loadBuilds() {
+            const tbody = document.getElementById('buildsBody');
+
+            try {
+                const response = await fetch('/api/build/list');
+                const data = await response.json();
+
+                if (data.success && data.builds.length > 0) {
+                    tbody.innerHTML = data.builds.map(build => `
+                        <tr>
+                            <td>${build.filename}</td>
+                            <td>${build.platform}</td>
+                            <td>${build.size_mb.toFixed(2)} MB</td>
+                            <td>${build.sha256.substring(0, 16)}...</td>
+                            <td>${new Date(build.build_time).toLocaleString()}</td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="downloadBuild('${build.filename}')">
+                                    ⬇ Download
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #888;">No builds yet</td></tr>';
+                }
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #ff4444;">Error: ${error.message}</td></tr>`;
+            }
+        }
+
+        function downloadBuild(filename) {
+            window.location.href = `/api/build/download/${filename}`;
+        }
+
+        // Load builds on page load
+        loadBuilds();
+    </script>
+</body>
+</html>
