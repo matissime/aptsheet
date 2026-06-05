@@ -35,7 +35,7 @@ Agent Commands:
   agent-once CMD  Run single agent command
 
 CLI Commands:
-  cli [CMD]       Access C2 CLI (default: list agents)
+  cli             Start interactive CLI (Metasploit-style)
   list            List all registered agents
   show AGENT      Show agent details and tasks
   task AGENT CMD  Task an agent with command
@@ -257,12 +257,7 @@ case "${1:-help}" in
 
     cli)
         quick_deps_check
-        shift
-        if [ $# -eq 0 ]; then
-            python3 server/cli.py list
-        else
-            python3 server/cli.py "$@"
-        fi
+        python3 server/cli.py
         ;;
 
     list)
