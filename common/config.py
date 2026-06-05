@@ -14,7 +14,11 @@ AGENT_CREDENTIALS = os.getenv('APTSHEET_AGENT_CREDS', 'keys/agent_service_accoun
 C2_CREDENTIALS = os.getenv('APTSHEET_C2_CREDS', 'keys/c2_service_account.json')
 
 # Google Sheets API scopes
-SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
+# Note: 'drive' scope needed to create new sheets, 'spreadsheets' for read/write
+SCOPES = [
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/drive.file'  # Create new sheets
+]
 
 # ==================== SHEET STRUCTURE ====================
 

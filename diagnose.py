@@ -84,10 +84,11 @@ try:
             print(f"       Error: {e}")
 
         try:
-            # Try to append a test row (will be removed)
+            # Try to append a test row
+            last_row = len(worksheet.get_all_values())
             worksheet.append_row(['TEST', 'TEST', 'TEST', 'TEST', 'TEST', 'TEST', 'TEST'])
             # Remove test row
-            worksheet.delete_rows(worksheet.row_count)
+            worksheet.delete_rows(last_row + 1)
             print(f"    ✅ Write permission: OK")
         except Exception as e:
             print(f"    ❌ Write permission: FAILED")
