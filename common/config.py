@@ -150,7 +150,7 @@ JITTER_MIN = 3.0
 JITTER_MAX = 7.0
 
 # Agent polling intervals (seconds)
-TASK_POLL_INTERVAL = 10
+TASK_POLL_INTERVAL = 30  # Increased from 10 to reduce API calls
 HEARTBEAT_INTERVAL = 60
 
 # File chunking
@@ -162,10 +162,10 @@ AGENT_STATE_FILE = '.aptsheet_state'  # Hidden file storing agent ID and sheet I
 # ==================== C2 SERVER BEHAVIOR ====================
 
 # Master sheet polling interval (seconds)
-MASTER_POLL_INTERVAL = 30
+MASTER_POLL_INTERVAL = 60  # Increased from 30 to reduce API calls
 
 # Agent monitoring interval (seconds)
-AGENT_MONITOR_INTERVAL = 15
+AGENT_MONITOR_INTERVAL = 45  # Increased from 15 to reduce API calls
 
 # File reconstruction output
 RECONSTRUCTED_DIR = 'reconstructed'

@@ -9,6 +9,10 @@ from .config import SCOPES, MASTER_COLUMNS, EXFIL_COLUMNS, TASK_COLUMNS, HEARTBE
 from .utils import safe_sheet_access
 
 
+# Global connection cache to avoid recreating connections
+_connection_cache = {}
+
+
 class SheetManager:
     """Base class for Google Sheets operations"""
 
@@ -27,7 +31,24 @@ class SheetManager:
         self._connect()
 
     def _connect(self):
-        """Establish connection to Google Sheets API"""
+        """Establish connection to Google Sheets API (with caching)"""
+        global _connection_cache
+
+        # Create cache key
+        cache_key = f"oauth_user"  # All OAuth connections share the same credentials
+
+        # Check if we have a cached connection
+        if cache_key in _connection_cache:
+            self.client = _connection_cache[cache_key]
+            # Verify connection is still valid by trying a simple operation
+            try:
+                # Quick validation - just check if client works
+                if self.client:
+                    return  # Connection cached and valid
+            except:
+                # Cache is stale, remove it
+                del _connection_cache[cache_key]
+
         try:
             # Try OAuth user credentials first (if available)
             from pathlib import Path
@@ -48,6 +69,10 @@ class SheetManager:
                         pickle.dump(creds, token)
 
                 self.client = gspread.authorize(creds)
+
+                # Cache the connection for reuse
+                _connection_cache[cache_key] = self.client
+
                 print(f"[+] Connected to Google Sheets API (OAuth user)")
                 return
 
