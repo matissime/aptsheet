@@ -157,6 +157,9 @@ def delete_local_files():
         project_root / 'server.log',
         project_root / '.server.pid',
 
+        # Database
+        project_root / 'c2_state.db',
+
         # Any leftover state files
         project_root / '.state.json',
     ]

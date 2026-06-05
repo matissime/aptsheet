@@ -613,28 +613,19 @@ class AptSheetCLI:
 
     def _display_result(self, session_id: str):
         """Display task result"""
-        from server.file_reconstructor import FileReconstructor
-        from server.agent_session import AgentSession
-
         try:
-            agent = self.current_agent
-            session = AgentSession(
-                agent_id=agent['agent_id'],
-                sheet_id=agent['sheet_id'],
-                hostname=agent['hostname'],
-                os_info=agent['os_info'],
-                first_seen=agent['first_seen']
-            )
+            # Request result from CLI server (it handles reconstruction)
+            response = self.client.send_command('get_task_result', {
+                'agent_id': self.current_agent['agent_id'],
+                'session_id': session_id
+            })
 
-            exfil_data = session.get_exfil_data()
-            session_chunks = [c for c in exfil_data if c.get('Session_ID') == session_id]
-
-            if not session_chunks:
-                print(f"{Style.WARNING} {Style.warning('No data found for session')}")
+            if not response.get('success'):
+                error_msg = response.get('error', 'Unknown error')
+                print(f"{Style.WARNING} {Style.warning('No data found:')} {error_msg}")
                 return
 
-            reconstructor = FileReconstructor()
-            result_text = reconstructor.reconstruct_text(session_id, session_chunks)
+            result_text = response['result']
 
             print(f"\n{Style.BOLD}{Style.BRIGHT_CYAN}{'═' * 70}{Style.RESET}")
             print(f"{Style.BOLD}{Style.BRIGHT_WHITE}  {Style.FILE} RESULT{Style.RESET}")
@@ -643,7 +634,8 @@ class AptSheetCLI:
             print(f"{Style.BOLD}{Style.BRIGHT_CYAN}{'═' * 70}{Style.RESET}\n")
 
         except Exception as e:
-            print(f"{Style.CROSS} {Style.error(f'Error displaying result: {e}')}")
+            error_msg = str(e)
+            print(f"{Style.CROSS} {Style.error('Error displaying result: ' + error_msg)}")
 
     def cmd_clear(self, args=None):
         """Clear screen"""
