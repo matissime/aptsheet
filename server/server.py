@@ -8,7 +8,11 @@ This monitors the master sheet for agents and manages communication.
 import time
 from pathlib import Path
 import sys
-sys.path.append(str(Path(__file__).parent.parent))
+
+# Add parent directory to path for imports
+_parent_dir = str(Path(__file__).parent.parent)
+if _parent_dir not in sys.path:
+    sys.path.insert(0, _parent_dir)
 
 from common.config import (
     MASTER_SHEET_ID,
@@ -19,8 +23,15 @@ from common.config import (
 from common.utils import get_timestamp, generate_task_id
 from common.sheet_manager import MasterSheetManager
 from common.master_setup import auto_setup_master
-from agent_session import AgentSession
-from file_reconstructor import FileReconstructor
+
+# Import server modules
+try:
+    from server.agent_session import AgentSession
+    from server.file_reconstructor import FileReconstructor
+except (ImportError, ModuleNotFoundError):
+    # Running directly from server/ directory
+    from agent_session import AgentSession
+    from file_reconstructor import FileReconstructor
 
 
 class C2Server:

@@ -4,11 +4,21 @@
 
 ## 🚀 Quick Start
 
-**Get running in 10 minutes:** See [QUICKSTART.md](QUICKSTART.md)
+**Get running in 10 minutes:** See [docs/QUICKSTART.md](docs/QUICKSTART.md)
 
-**Complete setup guide:** See [SETUP.md](SETUP.md)
+**Complete documentation:** See [docs/](docs/)
 
-**Architecture details:** See [ARCHITECTURE.md](ARCHITECTURE.md)
+### 📚 Documentation
+
+- **[Quick Start Guide](docs/QUICKSTART.md)** - Get up and running quickly
+- **[Setup Guide](docs/SETUP.md)** - Detailed setup instructions
+- **[Usage Guide](docs/USAGE.md)** - How to use the framework
+- **[Architecture](docs/ARCHITECTURE.md)** - Technical architecture
+- **[Builder Guide](docs/BUILDER_GUIDE.md)** - Building agents
+- **[Stealth Guide](docs/STEALTH_GUIDE.md)** - Evasion techniques
+- **[Troubleshooting](docs/TROUBLESHOOTING.md)** - Common issues
+
+📖 **[Full Documentation Index](docs/README.md)**
 
 ## Overview
 

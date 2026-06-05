@@ -1,5 +1,6 @@
 #!/bin/bash
 # AptSheet Convenience Runner
+# Updated: 2026-06-05
 
 set -e
 
@@ -12,31 +13,51 @@ AptSheet C2 Framework - Quick Runner
 
 Usage: ./run.sh [command]
 
-Commands:
-  server          Start C2 server daemon
-  agent           Start agent daemon
-  agent-once CMD  Run single agent command (e.g., agent-once sysinfo)
-  cli             Access C2 CLI
-  list            List all agents
-  show AGENT      Show agent details
-  task AGENT CMD  Task an agent (e.g., task abc123 sysinfo)
+Server Commands:
+  start-server    Start C2 server in background daemon mode
+  stop-server     Stop background C2 server
+  server-status   Check server status and logs
+  server          Start C2 server in foreground (interactive)
+
+Agent Commands:
+  agent           Start agent (auto-registers with C2)
+  agent-once CMD  Run single agent command
+
+CLI Commands:
+  cli [CMD]       Access C2 CLI (default: list agents)
+  list            List all registered agents
+  show AGENT      Show agent details and tasks
+  task AGENT CMD  Task an agent with command
   retrieve        Retrieve files from all agents
   files           List reconstructed files
+
+Utility Commands:
   setup           Check setup and dependencies
+  diagnose        Run full diagnostic check
+  build           Build agent executable
   help            Show this help message
 
 Examples:
-  ./run.sh server                    # Start C2 server
+  ./run.sh start-server              # Start server daemon
+  ./run.sh server-status             # Check server status
   ./run.sh agent                     # Start agent
   ./run.sh list                      # List agents
   ./run.sh task abc123 sysinfo       # Task agent
   ./run.sh retrieve                  # Get all files
+  ./run.sh build                     # Build agent executable
+
+Documentation:
+  See docs/QUICKSTART.md for getting started
+  See docs/USAGE.md for detailed usage
+  See docs/ for all documentation
 
 EOF
 }
 
 check_setup() {
-    echo "Checking AptSheet setup..."
+    echo "========================================"
+    echo "AptSheet Setup Check"
+    echo "========================================"
     echo
 
     # Check Python
@@ -48,50 +69,97 @@ check_setup() {
     fi
 
     # Check dependencies
-    if python3 -c "import gspread" 2>/dev/null; then
-        echo "✓ gspread installed"
-    else
-        echo "✗ gspread not installed (run: pip install -r requirements.txt)"
+    echo
+    echo "Checking dependencies..."
+
+    deps=("gspread" "google-auth" "google-api-python-client")
+    missing=()
+
+    for dep in "${deps[@]}"; do
+        if python3 -c "import ${dep//-/_}" 2>/dev/null; then
+            echo "  ✓ $dep"
+        else
+            echo "  ✗ $dep"
+            missing+=("$dep")
+        fi
+    done
+
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo
+        echo "⚠️  Missing dependencies: ${missing[*]}"
+        echo "   Run: pip install -r requirements.txt"
     fi
 
     # Check credentials
-    if [ -f "credentials/agent_service_account.json" ]; then
-        echo "✓ Agent credentials found"
+    echo
+    echo "Checking credentials..."
+
+    if [ -f "keys/agent_service_account.json" ]; then
+        echo "  ✓ Agent credentials (keys/agent_service_account.json)"
     else
-        echo "✗ Agent credentials missing (see SETUP.md)"
+        echo "  ✗ Agent credentials missing"
+        echo "     Expected: keys/agent_service_account.json"
     fi
 
-    if [ -f "credentials/c2_service_account.json" ]; then
-        echo "✓ C2 credentials found"
+    if [ -f "keys/c2_service_account.json" ]; then
+        echo "  ✓ C2 credentials (keys/c2_service_account.json)"
     else
-        echo "✗ C2 credentials missing (see SETUP.md)"
+        echo "  ✗ C2 credentials missing"
+        echo "     Expected: keys/c2_service_account.json"
     fi
 
-    # Check config
-    if grep -q "1hI8dd_Mkn0d90uzi0cP_ih3D7IbrbK5P8cDNoxKfZ4U" common/config.py; then
-        echo "⚠ Using default MASTER_SHEET_ID (update in common/config.py)"
+    # Check master sheet config
+    echo
+    echo "Checking configuration..."
+
+    if [ -f "keys/master_config.json" ]; then
+        echo "  ✓ Master sheet configured (keys/master_config.json)"
     else
-        echo "✓ MASTER_SHEET_ID configured"
+        echo "  ⚠️  Master sheet not configured yet"
+        echo "     Will be auto-created on first server launch"
     fi
 
     echo
-    echo "Setup check complete. See QUICKSTART.md for full setup."
+    echo "========================================"
+    echo "Setup check complete"
+    echo "========================================"
+    echo
+    echo "Next steps:"
+    echo "  1. Install dependencies: pip install -r requirements.txt"
+    echo "  2. Add credentials to keys/ folder"
+    echo "  3. Start server: ./run.sh start-server"
+    echo "  4. Check docs/QUICKSTART.md for details"
 }
 
 case "${1:-help}" in
+    start-server)
+        echo "Starting C2 server in background..."
+        python3 start_server.py
+        ;;
+
+    stop-server)
+        echo "Stopping C2 server..."
+        python3 kill_server.py
+        ;;
+
+    server-status)
+        echo "Checking server status..."
+        python3 status_server.py
+        ;;
+
     server)
-        echo "Starting C2 server..."
-        python3 server/server.py
+        echo "Starting C2 server (foreground mode)..."
+        python3 run_server.py
         ;;
 
     agent)
         if [ -n "$2" ]; then
             shift
             echo "Starting agent with args: $@"
-            python3 agent/agent.py "$@"
+            python3 run_agent.py "$@"
         else
-            echo "Starting agent daemon..."
-            python3 agent/agent.py
+            echo "Starting agent..."
+            python3 run_agent.py
         fi
         ;;
 
@@ -103,7 +171,7 @@ case "${1:-help}" in
         fi
         shift
         echo "Running agent once: $@"
-        python3 agent/agent.py --once "$@"
+        python3 run_agent.py --once "$@"
         ;;
 
     cli)
@@ -116,7 +184,7 @@ case "${1:-help}" in
         ;;
 
     list)
-        echo "Listing agents..."
+        echo "Listing registered agents..."
         python3 server/cli.py list
         ;;
 
@@ -144,7 +212,7 @@ case "${1:-help}" in
         ;;
 
     retrieve)
-        echo "Retrieving files from all agents..."
+        echo "Retrieving files from agents..."
         if [ -n "$2" ]; then
             python3 server/cli.py retrieve --agent "$2"
         else
@@ -155,6 +223,21 @@ case "${1:-help}" in
     files)
         echo "Listing reconstructed files..."
         python3 server/cli.py files
+        ;;
+
+    build)
+        shift
+        echo "Building agent executable..."
+        if [ $# -eq 0 ]; then
+            python3 builder/build_cli.py build --help
+        else
+            python3 builder/build_cli.py "$@"
+        fi
+        ;;
+
+    diagnose)
+        echo "Running full diagnostic..."
+        python3 diagnose.py
         ;;
 
     setup)

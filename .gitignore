@@ -43,6 +43,18 @@ Thumbs.db
 
 # Logs
 *.log
+server.log
+
+# Temporary files
+*.bak
+*.backup
+*.tmp
+.server.pid
+
+# Build artifacts
+build_output/
+*.pyc
+*.pyo
 
 # Ignore vscode AI rules
 .github/instructions/codacy.instructions.md

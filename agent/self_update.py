@@ -9,7 +9,9 @@ import sys
 import hashlib
 import base64
 from pathlib import Path
-sys.path.append(str(Path(__file__).parent.parent))
+_project_root = str(Path(__file__).parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 from common.utils import get_timestamp
 
