@@ -305,7 +305,7 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\" )}")
+            print(f"{Style.CROSS} {Style.error('Failed: ' + response.get('error', 'Unknown error'))}")
             return
 
         task_id = response['task_id']
