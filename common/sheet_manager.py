@@ -213,3 +213,23 @@ class AgentSheetManager(SheetManager):
         """Get recent heartbeats"""
         heartbeats = self.get_all_records(self.agent_sheet_id, AGENT_TABS['HEARTBEAT'])
         return heartbeats[-limit:] if len(heartbeats) > limit else heartbeats
+
+    def get_data_chunks(self, session_id: str) -> List[Dict[str, Any]]:
+        """
+        Get all data chunks for a specific session ID
+        Used for payload delivery and file reconstruction
+
+        Args:
+            session_id: Unique session identifier
+
+        Returns:
+            List of chunk dictionaries matching the session_id
+        """
+        all_data = self.get_exfil_data()
+        # Filter chunks for this session
+        session_chunks = [chunk for chunk in all_data if chunk.get('Session_ID') == session_id]
+        return session_chunks
+
+    def get_all_tasks(self) -> List[Dict[str, Any]]:
+        """Get all tasks (not just pending)"""
+        return self.get_all_records(self.agent_sheet_id, AGENT_TABS['TASKS'])

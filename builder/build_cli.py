@@ -10,6 +10,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from builder.compiler import AgentBuilder, StealthyBuilder
 from builder.embedders import PDFEmbedder, DocxEmbedder
+from builder.metadata_spoofing import MetadataSpoofing, Timestomping
 from common.utils import get_timestamp
 
 
@@ -25,6 +26,8 @@ def build_command(args):
         'name': args.name,
         'add_upx': args.upx,
         'stealth_mode': args.stealth,
+        'metadata_template': args.metadata_template,
+        'timestomp': args.timestomp,
     }
 
     # Optional icon
@@ -167,6 +170,13 @@ Examples:
                              help='Maximum stealth mode')
     build_parser.add_argument('--all-platforms', action='store_true',
                              help='Build for all platforms')
+    build_parser.add_argument('--metadata-template',
+                             choices=['microsoft_update', 'microsoft_defender', 'adobe_updater',
+                                     'chrome_updater', 'nvidia_driver', 'generic_system', 'none'],
+                             default='microsoft_update',
+                             help='Metadata spoofing template (use "none" to disable)')
+    build_parser.add_argument('--timestomp', action='store_true', default=True,
+                             help='Apply timestomping to make file appear older')
     build_parser.set_defaults(func=build_command)
 
     # Embed command

