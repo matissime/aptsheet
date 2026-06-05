@@ -8,13 +8,24 @@ import base64
 import hashlib
 import os
 from pathlib import Path
-sys.path.append(str(Path(__file__).parent.parent))
+
+# Add parent directory to path for imports
+_parent_dir = str(Path(__file__).parent.parent)
+if _parent_dir not in sys.path:
+    sys.path.insert(0, _parent_dir)
 
 from common.config import MASTER_SHEET_ID, C2_CREDENTIALS, CHUNK_SIZE
 from common.utils import get_timestamp, generate_task_id
 from common.sheet_manager import MasterSheetManager, AgentSheetManager
-from server.agent_session import AgentSession
-from server.file_reconstructor import FileReconstructor
+
+# Import server modules
+try:
+    from server.agent_session import AgentSession
+    from server.file_reconstructor import FileReconstructor
+except (ImportError, ModuleNotFoundError):
+    # Running directly from server/ directory
+    from agent_session import AgentSession
+    from file_reconstructor import FileReconstructor
 
 
 class C2CLI:
