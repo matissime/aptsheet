@@ -158,7 +158,7 @@ class C2Server:
                             pass
 
                 # Sleep before next check
-                time.sleep(10)  # Check every 10 seconds
+                time.sleep(15)  # Check every 15 seconds (reduced API calls)
 
             except KeyboardInterrupt:
                 print("\n[*] Registration monitor stopped by user")
