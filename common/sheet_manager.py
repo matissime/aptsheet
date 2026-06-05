@@ -34,15 +34,26 @@ class SheetManager:
         """Establish connection to Google Sheets API (with caching)"""
         global _connection_cache
 
-        # Create cache key
-        cache_key = f"oauth_user"  # All OAuth connections share the same credentials
+        # Determine if this is a C2 or agent based on credentials path
+        # C2 uses c2_service_account.json, Agents use agent_service_account.json
+        is_c2 = 'c2_service_account' in self.credentials_path or 'C2_CREDENTIALS' in str(self.credentials_path)
+        is_agent = 'agent_service_account' in self.credentials_path or 'AGENT_CREDENTIALS' in str(self.credentials_path)
+
+        # Agents should NEVER use OAuth (stealth requirement)
+        # Only C2 server should use OAuth
+        use_oauth = is_c2 and not is_agent
+
+        # Create cache key based on credential type
+        if use_oauth:
+            cache_key = "oauth_user"
+        else:
+            cache_key = f"service_account_{self.credentials_path}"
 
         # Check if we have a cached connection
         if cache_key in _connection_cache:
             self.client = _connection_cache[cache_key]
-            # Verify connection is still valid by trying a simple operation
+            # Verify connection is still valid
             try:
-                # Quick validation - just check if client works
                 if self.client:
                     return  # Connection cached and valid
             except:
@@ -50,33 +61,39 @@ class SheetManager:
                 del _connection_cache[cache_key]
 
         try:
-            # Try OAuth user credentials first (if available)
-            from pathlib import Path
-            user_token_path = Path(__file__).parent.parent / 'keys' / 'user_token.pickle'
+            # C2 Server: Try OAuth user credentials first (if available)
+            if use_oauth:
+                from pathlib import Path
+                user_token_path = Path(__file__).parent.parent / 'keys' / 'user_token.pickle'
 
-            if user_token_path.exists():
-                print("[*] Using OAuth user credentials...")
-                import pickle
-                with open(user_token_path, 'rb') as token:
-                    creds = pickle.load(token)
+                if user_token_path.exists():
+                    print("[*] Using OAuth user credentials (C2)...")
+                    import pickle
+                    with open(user_token_path, 'rb') as token:
+                        creds = pickle.load(token)
 
-                # Refresh if needed
-                if creds.expired and creds.refresh_token:
-                    from google.auth.transport.requests import Request
-                    creds.refresh(Request())
-                    # Save refreshed token
-                    with open(user_token_path, 'wb') as token:
-                        pickle.dump(creds, token)
+                    # Refresh if needed
+                    if creds.expired and creds.refresh_token:
+                        from google.auth.transport.requests import Request
+                        creds.refresh(Request())
+                        # Save refreshed token
+                        with open(user_token_path, 'wb') as token:
+                            pickle.dump(creds, token)
 
-                self.client = gspread.authorize(creds)
+                    self.client = gspread.authorize(creds)
 
-                # Cache the connection for reuse
-                _connection_cache[cache_key] = self.client
+                    # Cache the connection for reuse
+                    _connection_cache[cache_key] = self.client
 
-                print(f"[+] Connected to Google Sheets API (OAuth user)")
-                return
+                    print(f"[+] Connected to Google Sheets API (OAuth user)")
+                    return
 
-            # Fall back to service account
+            # Agent or C2 fallback: Use service account
+            if is_agent:
+                print("[*] Using service account credentials (Agent - stealth mode)...")
+            else:
+                print("[*] Using service account credentials (C2)...")
+
             creds = service_account.Credentials.from_service_account_file(
                 self.credentials_path,
                 scopes=SCOPES
@@ -87,9 +104,15 @@ class SheetManager:
                 creds = creds.with_subject(self.delegated_user)
                 print(f"[+] Connected to Google Sheets API (acting as {self.delegated_user})")
             else:
-                print(f"[+] Connected to Google Sheets API (service account)")
+                if is_agent:
+                    print(f"[+] Connected to Google Sheets API (Agent service account)")
+                else:
+                    print(f"[+] Connected to Google Sheets API (C2 service account)")
 
             self.client = gspread.authorize(creds)
+
+            # Cache the service account connection too
+            _connection_cache[cache_key] = self.client
 
         except Exception as e:
             print(f"[!] Failed to connect to Google Sheets API: {e}")
