@@ -16,8 +16,10 @@ import sys
 import json
 import time
 
-# Setup project imports
-from common import import_helper
+# Add project root to path
+project_root = Path(__file__).parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
 
 try:
     from flask import Flask, render_template, jsonify, request, send_file
