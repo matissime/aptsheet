@@ -85,18 +85,41 @@ def create_oauth_credentials():
             else:
                 print("[*] Starting OAuth flow...")
                 print()
-                print("🌐 Your browser will open in a moment...")
-                print("   1. Login with your Google account")
-                print("   2. Click 'Allow' to grant permissions")
-                print("   3. The browser will show 'Success' when done")
-                print()
 
                 flow = InstalledAppFlow.from_client_secrets_file(
                     str(client_secret_path),
                     SCOPES
                 )
 
-                credentials = flow.run_local_server(port=8080)
+                # Always use manual mode (works on SSH and local)
+                flow.redirect_uri = 'urn:ietf:wg:oauth:2.0:oob'
+                auth_url, _ = flow.authorization_url(prompt='consent')
+
+                print("=" * 70)
+                print("📋 OAUTH AUTHENTICATION REQUIRED")
+                print("=" * 70)
+                print()
+                print("1. Open this URL in your browser (copy/paste or click):")
+                print()
+                print(f"   \033]8;;{auth_url}\033\\{auth_url}\033]8;;\033\\")
+                print()
+                print("2. Login with your Google account")
+                print("3. Click 'Allow' to grant permissions")
+                print("4. Copy the authorization code shown")
+                print("5. Paste it below and press Enter")
+                print()
+                print("-" * 70)
+
+                auth_code = input("Enter authorization code: ").strip()
+
+                if not auth_code:
+                    raise ValueError("Authorization code cannot be empty")
+
+                print()
+                print("[*] Exchanging code for credentials...")
+
+                flow.fetch_token(code=auth_code)
+                credentials = flow.credentials
 
             # Save the credentials for next time
             print("[*] Saving credentials...")
