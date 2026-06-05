@@ -1,0 +1,14 @@
+# AptSheet C2 Framework - Dependencies
+# Infrastructure managed by Matisse
+
+# Google Sheets API
+gspread>=6.0.0
+google-auth>=2.23.0
+google-api-python-client>=2.100.0
+
+# System utilities (optional but recommended)
+psutil>=5.9.0
+
+# Development/testing (optional)
+pytest>=7.4.0
+pytest-cov>=4.1.0

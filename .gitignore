@@ -1,0 +1,48 @@
+# Google Cloud Platform credentials (CRITICAL: never commit these)
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+
+# Specifically ignore service account keys
+*service_account*.json
+*credentials*.json
+aptsheet-*.json
+
+# Reconstructed exfiltrated files
+c2-server/reconstructed/
+reconstructed/
+
+# CSV exports from Google Sheets
+*.csv
+sheet_export.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Ignore vscode AI rules
+.github/instructions/codacy.instructions.md

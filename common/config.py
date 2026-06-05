@@ -1,0 +1,134 @@
+"""
+Shared configuration for AptSheet C2 framework
+Infrastructure team (Matisse) manages these settings
+"""
+import os
+
+# ==================== GOOGLE CLOUD CONFIGURATION ====================
+
+# Master registration sheet where agents register
+MASTER_SHEET_ID = os.getenv('APTSHEET_MASTER_ID', 'YOUR_SHEET_ID_HERE')
+
+# Service account credentials paths
+AGENT_CREDENTIALS = os.getenv('APTSHEET_AGENT_CREDS', 'keys/agent_service_account.json')
+C2_CREDENTIALS = os.getenv('APTSHEET_C2_CREDS', 'keys/c2_service_account.json')
+
+# Google Sheets API scopes
+SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
+
+# ==================== SHEET STRUCTURE ====================
+
+# Master registration sheet columns
+MASTER_COLUMNS = [
+    'Agent_ID',
+    'Sheet_ID',
+    'Hostname',
+    'OS',
+    'First_Seen',
+    'Last_Beacon',
+    'Status'
+]
+
+# Per-agent sheet tabs
+AGENT_TABS = {
+    'EXFIL': 'Exfiltration',      # Agent → C2 data
+    'TASKS': 'Tasks',              # C2 → Agent commands
+    'HEARTBEAT': 'Heartbeat'       # Agent status updates
+}
+
+# Exfiltration tab columns
+EXFIL_COLUMNS = [
+    'Timestamp',
+    'Session_ID',
+    'Chunk_Index',
+    'Total_Chunks',
+    'Payload',
+    'Type'
+]
+
+# Tasks tab columns
+TASK_COLUMNS = [
+    'Task_ID',
+    'Command',
+    'Args',
+    'Status',
+    'Created',
+    'Updated',
+    'Result'
+]
+
+# Heartbeat tab columns
+HEARTBEAT_COLUMNS = [
+    'Timestamp',
+    'Status',
+    'CPU_Percent',
+    'Memory_Percent',
+    'Network_Active'
+]
+
+# ==================== AGENT BEHAVIOR ====================
+
+# Jitter configuration (seconds)
+JITTER_MIN = 3.0
+JITTER_MAX = 7.0
+
+# Agent polling intervals (seconds)
+TASK_POLL_INTERVAL = 10
+HEARTBEAT_INTERVAL = 60
+
+# File chunking
+CHUNK_SIZE = 5000  # Characters per cell (Google Sheets limit is ~50k)
+
+# Agent persistence
+AGENT_STATE_FILE = '.aptsheet_state'  # Hidden file storing agent ID and sheet ID
+
+# ==================== C2 SERVER BEHAVIOR ====================
+
+# Master sheet polling interval (seconds)
+MASTER_POLL_INTERVAL = 30
+
+# Agent monitoring interval (seconds)
+AGENT_MONITOR_INTERVAL = 15
+
+# File reconstruction output
+RECONSTRUCTED_DIR = 'reconstructed'
+
+# C2 logging
+LOG_FILE = 'c2_server.log'
+LOG_LEVEL = 'INFO'
+
+# ==================== DATA TYPES ====================
+
+# Exfiltration data types
+DATA_TYPES = {
+    'FILE_CHUNK': 'file_chunk',
+    'SCREENSHOT': 'screenshot',
+    'KEYLOG': 'keylog',
+    'COMMAND_OUTPUT': 'cmd_output'
+}
+
+# Task statuses
+TASK_STATUS = {
+    'PENDING': 'pending',
+    'RUNNING': 'running',
+    'COMPLETED': 'completed',
+    'FAILED': 'failed'
+}
+
+# Agent statuses
+AGENT_STATUS = {
+    'ACTIVE': 'active',
+    'DORMANT': 'dormant',
+    'COMPROMISED': 'compromised',
+    'OFFLINE': 'offline'
+}
+
+# ==================== API LIMITS ====================
+
+# Google Sheets API quotas (per 100 seconds)
+API_READ_QUOTA = 100
+API_WRITE_QUOTA = 100
+
+# Retry configuration
+MAX_RETRIES = 3
+RETRY_DELAY = 10  # seconds
