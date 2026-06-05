@@ -9,8 +9,10 @@ import hashlib
 import os
 from pathlib import Path
 
-# Setup project imports
-from common import import_helper
+# Add project root to path BEFORE importing anything
+_project_root = str(Path(__file__).parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 from common.config import MASTER_SHEET_ID, C2_CREDENTIALS, CHUNK_SIZE
 from common.utils import get_timestamp, generate_task_id
