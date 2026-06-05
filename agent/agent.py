@@ -10,14 +10,28 @@ import time
 import argparse
 from pathlib import Path
 import sys
-sys.path.append(str(Path(__file__).parent.parent))
+import os
+
+# Add parent directory to path for imports
+_parent_dir = str(Path(__file__).parent.parent)
+if _parent_dir not in sys.path:
+    sys.path.insert(0, _parent_dir)
 
 from common.config import TASK_POLL_INTERVAL, HEARTBEAT_INTERVAL, AGENT_CREDENTIALS
 from common.utils import get_timestamp, jitter_sleep
-from agent.registration import AgentRegistration
-from agent.exfiltration import FileExfiltrator
-from agent.tasking import AgentTasking
 from common.sheet_manager import AgentSheetManager
+
+# Import agent modules - try package import first (for PyInstaller/normal use)
+# Fall back to relative import if running directly from agent/ directory
+try:
+    from agent.registration import AgentRegistration
+    from agent.exfiltration import FileExfiltrator
+    from agent.tasking import AgentTasking
+except (ImportError, ModuleNotFoundError):
+    # Running directly from agent/ directory
+    from registration import AgentRegistration
+    from exfiltration import FileExfiltrator
+    from tasking import AgentTasking
 
 
 class Agent:
