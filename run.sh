@@ -7,6 +7,17 @@ set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 cd "$SCRIPT_DIR"
 
+# Activate venv if it exists
+if [ -d "venv" ]; then
+    if [ -f "venv/bin/activate" ]; then
+        # Linux/Mac
+        source venv/bin/activate
+    elif [ -f "venv/Scripts/activate" ]; then
+        # Windows (Git Bash)
+        source venv/Scripts/activate
+    fi
+fi
+
 show_help() {
     cat << EOF
 AptSheet C2 Framework - Quick Runner
@@ -69,6 +80,26 @@ check_setup() {
         exit 1
     fi
 
+    # Check venv
+    echo
+    echo "Checking virtual environment..."
+    if [ -d "venv" ]; then
+        echo "  ✓ Virtual environment found (venv/)"
+        if [ -n "$VIRTUAL_ENV" ]; then
+            echo "  ✓ Virtual environment is active"
+        else
+            echo "  ⚠️  Virtual environment exists but not active"
+            echo "     Activate with: source venv/bin/activate"
+            echo "     Or run commands via: ./run.sh [command]"
+        fi
+    else
+        echo "  ⚠️  No virtual environment found"
+        echo "     Create one with:"
+        echo "       python3 -m venv venv"
+        echo "       source venv/bin/activate"
+        echo "       pip install -r requirements.txt"
+    fi
+
     # Check dependencies
     echo
     echo "Checking dependencies..."
@@ -88,7 +119,18 @@ check_setup() {
     if [ ${#missing[@]} -gt 0 ]; then
         echo
         echo "⚠️  Missing dependencies: ${missing[*]}"
-        echo "   Run: pip install -r requirements.txt"
+        if [ -d "venv" ]; then
+            echo ""
+            echo "Install into venv:"
+            echo "  source venv/bin/activate"
+            echo "  pip install -r requirements.txt"
+        else
+            echo ""
+            echo "Setup venv and install:"
+            echo "  python3 -m venv venv"
+            echo "  source venv/bin/activate"
+            echo "  pip install -r requirements.txt"
+        fi
     fi
 
     # Check credentials
@@ -125,15 +167,50 @@ check_setup() {
     echo "Setup check complete"
     echo "========================================"
     echo
-    echo "Next steps:"
-    echo "  1. Install dependencies: pip install -r requirements.txt"
-    echo "  2. Add credentials to keys/ folder"
-    echo "  3. Start server: ./run.sh start-server"
-    echo "  4. Check docs/QUICKSTART.md for details"
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "Next steps:"
+        echo "  1. Setup venv (if not done):"
+        echo "       python3 -m venv venv"
+        echo "       source venv/bin/activate"
+        echo "  2. Install dependencies:"
+        echo "       pip install -r requirements.txt"
+        echo "  3. Add credentials to keys/ folder"
+        echo "  4. Setup OAuth:"
+        echo "       python3 setup_oauth.py"
+        echo "  5. Start server:"
+        echo "       ./run.sh start-server"
+        echo "  6. Check docs/QUICKSTART.md for details"
+    else
+        echo "✅ All dependencies installed!"
+        echo
+        echo "Next steps:"
+        echo "  1. Add credentials to keys/ folder (if not done)"
+        echo "  2. Setup OAuth: python3 setup_oauth.py"
+        echo "  3. Start server: ./run.sh start-server"
+        echo "  4. Check docs/QUICKSTART.md for details"
+    fi
+}
+
+quick_deps_check() {
+    # Quick check for critical dependencies (no output unless error)
+    python3 -c "import gspread, google.auth" 2>/dev/null
+    if [ $? -ne 0 ]; then
+        echo ""
+        echo "❌ ERROR: Required Python packages not installed"
+        echo ""
+        echo "Install dependencies:"
+        echo "  pip install -r requirements.txt"
+        echo ""
+        echo "Or run setup check:"
+        echo "  ./run.sh setup"
+        echo ""
+        exit 1
+    fi
 }
 
 case "${1:-help}" in
     start-server)
+        quick_deps_check
         echo "Starting C2 server in background..."
         python3 start_server.py
         ;;
@@ -149,11 +226,13 @@ case "${1:-help}" in
         ;;
 
     server)
+        quick_deps_check
         echo "Starting C2 server (foreground mode)..."
         python3 run_server.py
         ;;
 
     agent)
+        quick_deps_check
         if [ -n "$2" ]; then
             shift
             echo "Starting agent with args: $@"
@@ -165,6 +244,7 @@ case "${1:-help}" in
         ;;
 
     agent-once)
+        quick_deps_check
         if [ -z "$2" ]; then
             echo "Error: Command required"
             echo "Usage: ./run.sh agent-once COMMAND [ARGS]"
@@ -176,6 +256,7 @@ case "${1:-help}" in
         ;;
 
     cli)
+        quick_deps_check
         shift
         if [ $# -eq 0 ]; then
             python3 server/cli.py list
@@ -185,11 +266,13 @@ case "${1:-help}" in
         ;;
 
     list)
+        quick_deps_check
         echo "Listing registered agents..."
         python3 server/cli.py list
         ;;
 
     show)
+        quick_deps_check
         if [ -z "$2" ]; then
             echo "Error: Agent ID required"
             echo "Usage: ./run.sh show AGENT_ID"
@@ -199,6 +282,7 @@ case "${1:-help}" in
         ;;
 
     task)
+        quick_deps_check
         if [ -z "$2" ] || [ -z "$3" ]; then
             echo "Error: Agent ID and command required"
             echo "Usage: ./run.sh task AGENT_ID COMMAND [ARGS]"
@@ -213,6 +297,7 @@ case "${1:-help}" in
         ;;
 
     retrieve)
+        quick_deps_check
         echo "Retrieving files from agents..."
         if [ -n "$2" ]; then
             python3 server/cli.py retrieve --agent "$2"
@@ -222,11 +307,13 @@ case "${1:-help}" in
         ;;
 
     files)
+        quick_deps_check
         echo "Listing reconstructed files..."
         python3 server/cli.py files
         ;;
 
     build)
+        quick_deps_check
         shift
         echo "Building agent executable..."
         if [ $# -eq 0 ]; then

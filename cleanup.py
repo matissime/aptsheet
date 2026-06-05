@@ -15,6 +15,39 @@ _project_root = str(Path(__file__).parent)
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
+# Check dependencies before importing
+def check_dependencies():
+    """Check if required dependencies are installed"""
+    missing = []
+    try:
+        import gspread
+    except ImportError:
+        missing.append('gspread')
+
+    try:
+        import google.auth
+    except ImportError:
+        missing.append('google-auth')
+
+    try:
+        import googleapiclient
+    except ImportError:
+        missing.append('google-api-python-client')
+
+    if missing:
+        print("\n[!] ERROR: Missing required Python packages")
+        print(f"[!] Missing: {', '.join(missing)}")
+        print("\n[*] Install dependencies with:")
+        print("    pip install -r requirements.txt")
+        print("\n    Or install individually:")
+        print(f"    pip install {' '.join(missing)}")
+        print()
+        return False
+    return True
+
+if not check_dependencies():
+    sys.exit(1)
+
 from common.config import MASTER_SHEET_ID, C2_CREDENTIALS
 from common.sheet_manager import SheetManager
 import json

@@ -33,9 +33,31 @@ def _load_master_sheet_id():
 
 MASTER_SHEET_ID = _load_master_sheet_id()
 
-def save_master_sheet_id(sheet_id: str):
+def get_agent_sa_email():
+    """Load agent service account email from config file or credentials"""
+    try:
+        import json
+        from pathlib import Path
+        config_file = Path(__file__).parent.parent / 'keys' / 'master_config.json'
+        if config_file.exists():
+            with open(config_file, 'r') as f:
+                config = json.load(f)
+                email = config.get('agent_sa_email')
+                if email:
+                    return email
+    except:
+        pass
+
+    # Fallback: Try to extract from credentials file
+    try:
+        from common.utils import get_service_account_email
+        return get_service_account_email(AGENT_CREDENTIALS)
+    except:
+        return None
+
+def save_master_sheet_id(sheet_id: str, agent_sa_email: str = None):
     """
-    Save master sheet ID to persistent config file
+    Save master sheet ID and agent SA email to persistent config file
 
     This is called by the C2 server when it creates or initializes
     the master sheet. The ID is saved to keys/master_config.json
@@ -43,9 +65,11 @@ def save_master_sheet_id(sheet_id: str):
 
     Args:
         sheet_id: The master sheet ID to save
+        agent_sa_email: Agent service account email (for auto-sharing)
     """
     import json
     from pathlib import Path
+    from datetime import datetime
 
     config_file = Path(__file__).parent.parent / 'keys' / 'master_config.json'
 
@@ -63,6 +87,21 @@ def save_master_sheet_id(sheet_id: str):
 
     # Update master sheet ID
     config['master_sheet_id'] = sheet_id
+    config['updated_at'] = datetime.now().isoformat()
+
+    # Save agent SA email if provided
+    if agent_sa_email:
+        config['agent_sa_email'] = agent_sa_email
+        print(f"[+] Agent SA email saved: {agent_sa_email}")
+    elif AGENT_CREDENTIALS:
+        # Try to auto-detect from credentials file
+        try:
+            from common.utils import get_service_account_email
+            agent_sa_email = get_service_account_email(AGENT_CREDENTIALS)
+            config['agent_sa_email'] = agent_sa_email
+            print(f"[+] Agent SA email auto-detected: {agent_sa_email}")
+        except:
+            print(f"[!] Warning: Could not detect agent SA email")
 
     # Save
     with open(config_file, 'w') as f:
