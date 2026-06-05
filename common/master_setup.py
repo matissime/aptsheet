@@ -45,6 +45,16 @@ class MasterSheetSetup:
                 'title': 'AptSheet Master Registry'
             }
 
+            # Add agent SA email for auto-sharing
+            try:
+                from common.utils import get_service_account_email
+                from common.config import AGENT_CREDENTIALS
+                agent_sa_email = get_service_account_email(AGENT_CREDENTIALS)
+                config['agent_sa_email'] = agent_sa_email
+                print(f"[+] Agent SA email: {agent_sa_email}")
+            except Exception as e:
+                print(f"[!] Warning: Could not detect agent SA email: {e}")
+
             with open(self.config_file, 'w') as f:
                 json.dump(config, f, indent=2)
 
@@ -90,11 +100,39 @@ class MasterSheetSetup:
             print(f"[+] Master sheet initialized with headers")
             print(f"[+] Columns: {', '.join(MASTER_COLUMNS)}")
 
+            # Share master sheet with agent service account (so agents can register)
+            print("[*] Sharing master sheet with agent service account...")
+            self._share_with_agent_sa(sheet_manager, sheet_id)
+
             return sheet_id
 
         except Exception as e:
             print(f"[!] Failed to create master sheet: {e}")
             raise
+
+    def _share_with_agent_sa(self, sheet_manager: SheetManager, sheet_id: str):
+        """Share master sheet with agent service account"""
+        from common.config import AGENT_CREDENTIALS
+        from common.utils import get_service_account_email
+
+        try:
+            # Get agent service account email
+            agent_sa_email = get_service_account_email(AGENT_CREDENTIALS)
+            print(f"[*] Agent SA email: {agent_sa_email}")
+
+            # Share sheet with agent SA (writer access so they can register)
+            sheet_manager.share_sheet(
+                sheet_id,
+                agent_sa_email,
+                role='writer',
+                notify=False
+            )
+            print(f"[+] Master sheet shared with agent service account")
+
+        except Exception as e:
+            print(f"[!] Warning: Could not share with agent SA: {e}")
+            print(f"[!] Agents will not be able to register automatically")
+            print(f"[!] Manual share required: {agent_sa_email}")
 
     def verify_master_sheet(self, sheet_id: str) -> bool:
         """Verify master sheet exists and is accessible"""
@@ -109,6 +147,11 @@ class MasterSheetSetup:
 
             if headers == MASTER_COLUMNS:
                 print(f"[+] Master sheet verified: {sheet.title}")
+
+                # Ensure it's shared with agent SA (for existing sheets)
+                print("[*] Ensuring master sheet is shared with agent service account...")
+                self._share_with_agent_sa(sheet_manager, sheet_id)
+
                 return True
             else:
                 print(f"[!] Master sheet exists but has wrong headers")
