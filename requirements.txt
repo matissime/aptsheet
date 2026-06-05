@@ -1,14 +1,45 @@
 # AptSheet C2 Framework - Dependencies
 # Infrastructure managed by Matisse
 
-# Google Sheets API
+# ==================== CORE DEPENDENCIES ====================
+# Google Sheets API (REQUIRED)
 gspread>=6.0.0
 google-auth>=2.23.0
 google-api-python-client>=2.100.0
 
-# System utilities (optional but recommended)
+# System utilities (highly recommended)
 psutil>=5.9.0
 
-# Development/testing (optional)
+# ==================== ENHANCED FEATURES ====================
+# Encryption (AES for payload encryption)
+cryptography>=41.0.0
+
+# Screenshot capture
+Pillow>=10.0.0
+
+# Keylogger
+pynput>=1.7.6
+
+# Web UI Dashboard
+Flask>=3.0.0
+
+# ==================== DEVELOPMENT/TESTING ====================
+# Testing framework (optional)
 pytest>=7.4.0
 pytest-cov>=4.1.0
+
+# Code quality (optional)
+flake8>=6.1.0
+black>=23.10.0
+
+# ==================== PRODUCTION DEPLOYMENT ====================
+# WSGI server for production web UI (optional)
+gunicorn>=21.2.0
+
+# ==================== AGENT BUILDER ====================
+# PyInstaller for standalone executables
+pyinstaller>=6.0.0
+
+# Document embedding
+PyPDF2>=3.0.0
+python-docx>=1.1.0
