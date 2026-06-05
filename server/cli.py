@@ -334,7 +334,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -358,7 +359,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -383,7 +385,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -407,7 +410,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -431,7 +435,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -455,7 +460,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -480,7 +486,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
@@ -504,7 +511,8 @@ class AptSheetCLI:
         })
 
         if not response.get('success'):
-            print(f"{Style.CROSS} {Style.error(f\"Failed: {response.get('error')}\")}")
+            error_msg = response.get('error', 'Unknown error')
+            print(f"{Style.CROSS} {Style.error('Failed: ' + error_msg)}")
             return
 
         task_id = response['task_id']
