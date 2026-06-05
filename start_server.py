@@ -73,7 +73,8 @@ def start_server():
         f.write(str(process.pid))
 
     print(f"[+] Server started in background (PID: {process.pid})")
-    print(f"[*] Watching startup (showing live output for 8 seconds)...")
+    print(f"[*] Watching live output...")
+    print(f"[*] Press 'E' + Enter to exit and leave server running")
     print()
     print("=" * 60)
 
@@ -81,19 +82,51 @@ def start_server():
     log_file.close()  # Close for reading
 
     last_size = 0
-    start_time = time.time()
 
-    # Show live output for 8 seconds
-    while time.time() - start_time < 8:
-        if LOG_FILE.exists():
-            current_size = LOG_FILE.stat().st_size
-            if current_size > last_size:
-                with open(LOG_FILE, 'r') as f:
-                    f.seek(last_size)
-                    new_content = f.read()
-                    print(new_content, end='')
-                    last_size = current_size
-        time.sleep(0.2)
+    # Set stdin to non-blocking mode
+    import select
+    import tty
+    import termios
+
+    # Save terminal settings
+    old_settings = None
+    try:
+        old_settings = termios.tcgetattr(sys.stdin)
+        tty.setcbreak(sys.stdin.fileno())
+    except:
+        # If not a TTY (e.g., running in some environments), fall back to blocking input
+        old_settings = None
+
+    try:
+        # Show live output until user presses 'E'
+        while True:
+            # Check for user input (non-blocking)
+            if old_settings:
+                # Non-blocking check
+                if select.select([sys.stdin], [], [], 0)[0]:
+                    key = sys.stdin.read(1).upper()
+                    if key == 'E':
+                        print("\n[*] Exiting live view (server continues running)")
+                        break
+
+            # Read and display new log content
+            if LOG_FILE.exists():
+                current_size = LOG_FILE.stat().st_size
+                if current_size > last_size:
+                    with open(LOG_FILE, 'r') as f:
+                        f.seek(last_size)
+                        new_content = f.read()
+                        print(new_content, end='', flush=True)
+                        last_size = current_size
+
+            time.sleep(0.2)
+
+    except KeyboardInterrupt:
+        print("\n[*] Interrupted (server continues running)")
+    finally:
+        # Restore terminal settings
+        if old_settings:
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
 
     print("=" * 60)
     print()
