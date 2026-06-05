@@ -68,28 +68,41 @@ class FileReconstructor:
             'first_timestamp': first_timestamp
         }
 
-    def reconstruct_session(self, session_id: str, chunks: list, agent_id: str = 'unknown') -> str:
+    def reconstruct_session(self, session_id: str, chunks: list, agent_id: str = 'unknown', save_to_file: bool = True):
         """
-        Reconstruct file from chunks
-        Returns: path to reconstructed file
+        Reconstruct data from chunks
+
+        Args:
+            session_id: Session identifier
+            chunks: List of chunk records
+            agent_id: Agent identifier
+            save_to_file: If True, save to file and return path. If False, return decoded bytes.
+
+        Returns:
+            If save_to_file=True: path to reconstructed file (str)
+            If save_to_file=False: decoded bytes content (bytes)
         """
         # Verify completeness
         complete, status = verify_chunk_integrity(chunks)
         if not complete:
             raise ValueError(f"Incomplete session: {status}")
 
-        # Reconstruct data
+        # Reconstruct data (joins chunks into base64 string)
         encoded_data = reconstruct_data(chunks)
         if not encoded_data:
             raise ValueError("Failed to reconstruct data")
 
-        # Decode
+        # Decode base64 to bytes
         try:
             file_content = decode_file(encoded_data)
         except Exception as e:
             raise ValueError(f"Failed to decode data: {e}")
 
-        # Save file
+        # Return raw bytes if not saving to file
+        if not save_to_file:
+            return file_content
+
+        # Save to file
         data_type = chunks[0].get('Type', 'unknown')
         filename = f"{agent_id[:8]}_{session_id}_{data_type}"
         output_path = os.path.join(self.output_dir, filename)
@@ -102,6 +115,25 @@ class FileReconstructor:
         print(f"    Size: {format_bytes(file_size)}")
 
         return output_path
+
+    def reconstruct_text(self, session_id: str, chunks: list) -> str:
+        """
+        Reconstruct text data from chunks and return as string
+
+        Args:
+            session_id: Session identifier
+            chunks: List of chunk records
+
+        Returns: Decoded text as string
+        """
+        # Get raw bytes without saving to file
+        file_content = self.reconstruct_session(session_id, chunks, save_to_file=False)
+
+        # Decode bytes to UTF-8 string
+        try:
+            return file_content.decode('utf-8')
+        except UnicodeDecodeError as e:
+            raise ValueError(f"Failed to decode as UTF-8 text: {e}")
 
     def reconstruct_all(self, exfil_data: list, agent_id: str = 'unknown') -> dict:
         """
