@@ -36,6 +36,7 @@ Agent Commands:
 
 CLI Commands:
   cli             Start interactive CLI (Metasploit-style)
+  webui           Start web UI with built-in terminal (port 5000)
   list            List all registered agents
   show AGENT      Show agent details and tasks
   task AGENT CMD  Task an agent with command
@@ -258,6 +259,12 @@ case "${1:-help}" in
     cli)
         quick_deps_check
         python3 server/cli.py
+        ;;
+
+    webui)
+        quick_deps_check
+        echo "Starting Web UI on http://0.0.0.0:5000"
+        python3 server/web_ui.py
         ;;
 
     list)
