@@ -35,6 +35,7 @@ Utility Commands:
   setup           Check setup and dependencies
   diagnose        Run full diagnostic check
   build           Build agent executable
+  cleanup         Clean all sheets and runtime data (preserves credentials)
   help            Show this help message
 
 Examples:
@@ -238,6 +239,11 @@ case "${1:-help}" in
     diagnose)
         echo "Running full diagnostic..."
         python3 diagnose.py
+        ;;
+
+    cleanup)
+        echo "Running cleanup script..."
+        python3 cleanup.py
         ;;
 
     setup)
