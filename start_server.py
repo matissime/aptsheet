@@ -68,13 +68,33 @@ def start_server():
         start_new_session=True  # Detach from terminal
     )
 
+    # Wait a moment for server to start
+    time.sleep(2)
+
+    # Check if process is still alive
+    if process.poll() is not None:
+        print("❌ Server failed to start!")
+        print(f"[*] Check log file for errors: {LOG_FILE}")
+        print()
+        print("Last 20 lines of log:")
+        print("-" * 60)
+        try:
+            log_file.close()
+            with open(LOG_FILE, 'r') as f:
+                lines = f.readlines()
+                print(''.join(lines[-20:]))
+        except:
+            print("(Could not read log file)")
+        print("-" * 60)
+        return 1
+
     # Save PID
     with open(PID_FILE, 'w') as f:
         f.write(str(process.pid))
 
     print(f"[+] Server started in background (PID: {process.pid})")
-    print(f"[*] Watching live output...")
-    print(f"[*] Press 'E' + Enter to exit and leave server running")
+    print(f"[*] Log file: {LOG_FILE}")
+    print(f"[*] Watching live output for 8 seconds...")
     print()
     print("=" * 60)
 
