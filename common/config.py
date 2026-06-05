@@ -7,17 +7,41 @@ import os
 # ==================== GOOGLE CLOUD CONFIGURATION ====================
 
 # Master registration sheet where agents register
-MASTER_SHEET_ID = os.getenv('APTSHEET_MASTER_ID', 'YOUR_SHEET_ID_HERE')
+# Priority: 1. Environment variable, 2. Saved config file, 3. Default
+def _load_master_sheet_id():
+    """Load master sheet ID from env, config file, or default"""
+    # Try environment variable first
+    env_id = os.getenv('APTSHEET_MASTER_ID')
+    if env_id:
+        return env_id
+
+    # Try config file
+    try:
+        import json
+        from pathlib import Path
+        config_file = Path(__file__).parent.parent / 'keys' / 'master_config.json'
+        if config_file.exists():
+            with open(config_file, 'r') as f:
+                config = json.load(f)
+                if config.get('master_sheet_id'):
+                    return config['master_sheet_id']
+    except:
+        pass
+
+    # Default (will be replaced on first C2 launch)
+    return None
+
+MASTER_SHEET_ID = _load_master_sheet_id()
 
 # Service account credentials paths
 AGENT_CREDENTIALS = os.getenv('APTSHEET_AGENT_CREDS', 'keys/agent_service_account.json')
 C2_CREDENTIALS = os.getenv('APTSHEET_C2_CREDS', 'keys/c2_service_account.json')
 
 # Google Sheets API scopes
-# Note: 'drive' scope needed to create new sheets, 'spreadsheets' for read/write
+# Note: Full 'drive' scope needed for service account to create new sheets
 SCOPES = [
     'https://www.googleapis.com/auth/spreadsheets',
-    'https://www.googleapis.com/auth/drive.file'  # Create new sheets
+    'https://www.googleapis.com/auth/drive'  # Full Drive access to create sheets
 ]
 
 # ==================== SHEET STRUCTURE ====================
