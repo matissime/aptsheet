@@ -128,3 +128,19 @@ def safe_sheet_access(func):
                     print(f"[!] API failed after {MAX_RETRIES} attempts: {e}")
                     raise
     return wrapper
+
+
+def get_service_account_email(credentials_path: str) -> str:
+    """
+    Extract service account email from credentials JSON
+
+    Args:
+        credentials_path: Path to service account JSON file
+
+    Returns:
+        Service account email address
+    """
+    import json
+    with open(credentials_path, 'r') as f:
+        creds = json.load(f)
+    return creds.get('client_email', '')

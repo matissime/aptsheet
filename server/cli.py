@@ -9,10 +9,8 @@ import hashlib
 import os
 from pathlib import Path
 
-# Add parent directory to path for imports
-_parent_dir = str(Path(__file__).parent.parent)
-if _parent_dir not in sys.path:
-    sys.path.insert(0, _parent_dir)
+# Setup project imports
+from common import import_helper
 
 from common.config import MASTER_SHEET_ID, C2_CREDENTIALS, CHUNK_SIZE
 from common.utils import get_timestamp, generate_task_id

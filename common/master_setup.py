@@ -6,9 +6,8 @@ import os
 import json
 from pathlib import Path
 import sys
-_project_root = str(Path(__file__).parent.parent)
-if _project_root not in sys.path:
-    sys.path.insert(0, _project_root)
+# Setup project imports
+from common import import_helper
 
 from common.config import C2_CREDENTIALS, MASTER_COLUMNS, SCOPES
 from common.sheet_manager import SheetManager
@@ -74,16 +73,9 @@ class MasterSheetSetup:
             print(f"[+] Master sheet created: {sheet_id}")
             print(f"[+] Title: {sheet_title}")
 
-            # Initialize with headers
-            import gspread
-            from google.oauth2 import service_account
-
-            creds = service_account.Credentials.from_service_account_file(
-                C2_CREDENTIALS,
-                scopes=SCOPES
-            )
-            client = gspread.authorize(creds)
-            sheet = client.open_by_key(sheet_id)
+            # Initialize with headers - use the SAME client that created it
+            print("[*] Initializing sheet headers...")
+            sheet = sheet_manager.client.open_by_key(sheet_id)
             worksheet = sheet.sheet1
 
             # Set headers
@@ -107,15 +99,9 @@ class MasterSheetSetup:
     def verify_master_sheet(self, sheet_id: str) -> bool:
         """Verify master sheet exists and is accessible"""
         try:
-            import gspread
-            from google.oauth2 import service_account
-
-            creds = service_account.Credentials.from_service_account_file(
-                C2_CREDENTIALS,
-                scopes=SCOPES
-            )
-            client = gspread.authorize(creds)
-            sheet = client.open_by_key(sheet_id)
+            # Use SheetManager which handles OAuth/service account automatically
+            sheet_manager = SheetManager(C2_CREDENTIALS)
+            sheet = sheet_manager.client.open_by_key(sheet_id)
 
             # Try to read headers
             worksheet = sheet.sheet1

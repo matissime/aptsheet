@@ -4,10 +4,12 @@
 !package-lock.json
 !tsconfig.json
 
-# Specifically ignore service account keys
+# Specifically ignore service account keys and OAuth tokens
 *service_account*.json
 *credentials*.json
 aptsheet-*.json
+keys/
+*.pickle
 
 # Reconstructed exfiltrated files
 c2-server/reconstructed/
@@ -58,3 +60,4 @@ build_output/
 
 # Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
+archive/*

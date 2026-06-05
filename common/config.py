@@ -44,17 +44,24 @@ SCOPES = [
     'https://www.googleapis.com/auth/drive'  # Full Drive access to create sheets
 ]
 
+# Domain-wide delegation - email to impersonate
+# Service accounts have 0 GB Drive storage, so we create files in a user's Drive
+# Set this to YOUR Gmail address to create sheets in your Drive (15 GB quota)
+DELEGATED_USER_EMAIL = os.getenv('APTSHEET_USER_EMAIL', None)  # Set via env or update here
+
 # ==================== SHEET STRUCTURE ====================
 
 # Master registration sheet columns
+# Note: SA_Email added for hybrid OAuth/SA architecture
 MASTER_COLUMNS = [
     'Agent_ID',
-    'Sheet_ID',
+    'SA_Email',        # Agent's service account email (for sheet sharing)
+    'Sheet_ID',        # Assigned by C2 (initially empty/pending)
     'Hostname',
     'OS',
     'First_Seen',
     'Last_Beacon',
-    'Status'
+    'Status'           # pending, registered, active, etc.
 ]
 
 # Per-agent sheet tabs

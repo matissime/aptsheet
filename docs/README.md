@@ -7,6 +7,7 @@ Complete documentation for the AptSheet C2 Framework.
 ### Getting Started
 - **[QUICKSTART.md](QUICKSTART.md)** - Quick start guide to get up and running
 - **[SETUP.md](SETUP.md)** - Detailed setup instructions and configuration
+- **[OAUTH_SETUP_GUIDE.md](OAUTH_SETUP_GUIDE.md)** - OAuth 2.0 setup for C2 server
 - **[USAGE.md](USAGE.md)** - How to use the C2 framework
 
 ### Guides
@@ -16,6 +17,7 @@ Complete documentation for the AptSheet C2 Framework.
 
 ### Technical Documentation
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture and design
+- **[C2_ARCHITECTURE.md](C2_ARCHITECTURE.md)** - C2 server architecture details
 
 ### Archive
 - **[archive/](archive/)** - Older documentation and historical references
@@ -34,23 +36,23 @@ Complete documentation for the AptSheet C2 Framework.
 
 ```
 docs/
-├── README.md              # This file - documentation index
-├── QUICKSTART.md          # Getting started quickly
-├── SETUP.md               # Detailed setup guide
-├── USAGE.md               # Usage instructions
-├── ARCHITECTURE.md        # Technical architecture
-├── BUILDER_GUIDE.md       # Agent building guide
-├── STEALTH_GUIDE.md       # Stealth features
-├── TROUBLESHOOTING.md     # Common problems
-└── archive/               # Historical docs
-    ├── ARCHITECTURE_VALIDATION.md
-    ├── BUILD_TEST.md
-    ├── C2_ARCHITECTURE.md
-    ├── ENHANCEMENTS.md
-    ├── FIX_DRIVE_QUOTA_ERROR.md
-    ├── PROJECT_STATUS.md
-    ├── QUICK_FIX_STORAGE.md
-    └── STEALTH_ADDITIONS.md
+├── README.md                  # This file - documentation index
+├── QUICKSTART.md              # Getting started quickly
+├── SETUP.md                   # Detailed setup guide
+├── OAUTH_SETUP_GUIDE.md       # OAuth 2.0 setup (NEW)
+├── USAGE.md                   # Usage instructions
+├── ARCHITECTURE.md            # Technical architecture
+├── C2_ARCHITECTURE.md         # C2 server architecture
+├── BUILDER_GUIDE.md           # Agent building guide
+├── STEALTH_GUIDE.md           # Stealth features
+├── TROUBLESHOOTING.md         # Common problems
+├── BUILD_TEST.md              # Build testing
+├── ENHANCEMENTS.md            # Planned enhancements
+├── FIX_DRIVE_QUOTA_ERROR.md   # Quota error resolution
+├── PROJECT_STATUS.md          # Project status
+├── QUICK_FIX_STORAGE.md       # Storage quick fixes
+├── STEALTH_ADDITIONS.md       # Additional stealth features
+└── ARCHITECTURE_VALIDATION.md # Architecture validation
 ```
 
 ## 🔧 Key Features Documented

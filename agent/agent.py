@@ -12,10 +12,8 @@ from pathlib import Path
 import sys
 import os
 
-# Add parent directory to path for imports
-_parent_dir = str(Path(__file__).parent.parent)
-if _parent_dir not in sys.path:
-    sys.path.insert(0, _parent_dir)
+# Setup project imports
+from common import import_helper
 
 from common.config import TASK_POLL_INTERVAL, HEARTBEAT_INTERVAL, AGENT_CREDENTIALS
 from common.utils import get_timestamp, jitter_sleep
