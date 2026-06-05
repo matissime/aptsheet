@@ -120,7 +120,7 @@ class AgentRegistration:
             # Poll master sheet until C2 assigns a sheet_id
             import time
             max_wait = 300  # 5 minutes
-            poll_interval = 5
+            poll_interval = 10  # Increased from 5s to 10s to reduce API calls
             elapsed = 0
 
             while elapsed < max_wait:

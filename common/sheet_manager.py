@@ -323,6 +323,20 @@ class AgentSheetManager(SheetManager):
         row_data = [timestamp, status, cpu, memory, network]
         self.append_row(self.agent_sheet_id, AGENT_TABS['HEARTBEAT'], row_data)
 
+    def send_heartbeat(self):
+        """
+        Send a simple heartbeat (for testing sheet access during registration)
+        Alias for write_heartbeat with minimal data
+        """
+        from common.utils import get_timestamp
+        self.write_heartbeat(
+            timestamp=get_timestamp(),
+            status='checking',
+            cpu=0.0,
+            memory=0.0,
+            network=True
+        )
+
     def get_heartbeats(self, limit: int = 10) -> List[Dict[str, Any]]:
         """Get recent heartbeats"""
         heartbeats = self.get_all_records(self.agent_sheet_id, AGENT_TABS['HEARTBEAT'])
