@@ -9,7 +9,10 @@ import base64
 from datetime import datetime
 from pathlib import Path
 import sys
-sys.path.append(str(Path(__file__).parent.parent.parent))
+
+_project_root = str(Path(__file__).parent.parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 try:
     from PIL import ImageGrab

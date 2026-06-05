@@ -7,7 +7,9 @@ Developed by Maria
 """
 from pathlib import Path
 import sys
-sys.path.append(str(Path(__file__).parent.parent))
+_project_root = str(Path(__file__).parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 try:
     from flask import Flask, render_template, jsonify, request, send_file

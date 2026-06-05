@@ -7,7 +7,11 @@ import os
 from pathlib import Path
 from collections import defaultdict
 import sys
-sys.path.append(str(Path(__file__).parent.parent))
+
+# Ensure project root is in path
+_project_root = str(Path(__file__).parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 from common.config import RECONSTRUCTED_DIR
 from common.utils import (

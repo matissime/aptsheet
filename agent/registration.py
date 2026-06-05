@@ -9,7 +9,9 @@ import socket
 from pathlib import Path
 
 import sys
-sys.path.append(str(Path(__file__).parent.parent))
+_project_root = str(Path(__file__).parent.parent)
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
 
 from common.config import MASTER_SHEET_ID, AGENT_CREDENTIALS, AGENT_STATE_FILE
 from common.utils import generate_agent_id, get_timestamp
