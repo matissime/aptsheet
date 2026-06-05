@@ -48,10 +48,13 @@ class C2Server:
     def _ensure_master_sheet(self):
         """Ensure master sheet exists, create if needed"""
         global MASTER_SHEET_ID
+        from common.config import save_master_sheet_id
 
         if MASTER_SHEET_ID is None:
             print("[*] No master sheet configured - auto-creating...")
             MASTER_SHEET_ID = auto_setup_master()
+            # Save for agents and builders
+            save_master_sheet_id(MASTER_SHEET_ID)
             return MASTER_SHEET_ID
 
         # Verify existing sheet is accessible
@@ -59,11 +62,15 @@ class C2Server:
             test_manager = MasterSheetManager(C2_CREDENTIALS, MASTER_SHEET_ID)
             test_manager.get_all_agents()
             print(f"[+] Using existing master sheet: {MASTER_SHEET_ID}")
+            # Save/update the config file in case it's missing
+            save_master_sheet_id(MASTER_SHEET_ID)
             return MASTER_SHEET_ID
         except Exception as e:
             print(f"[!] Existing master sheet not accessible: {e}")
             print(f"[*] Creating new master sheet...")
             MASTER_SHEET_ID = auto_setup_master()
+            # Save for agents and builders
+            save_master_sheet_id(MASTER_SHEET_ID)
             return MASTER_SHEET_ID
 
     def monitor_registrations(self):

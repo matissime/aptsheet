@@ -146,6 +146,7 @@ class MasterSheetManager(SheetManager):
     def __init__(self, credentials_path: str, master_sheet_id: str):
         super().__init__(credentials_path)
         self.master_sheet_id = master_sheet_id
+        self.worksheet_name = None  # Will be set in _ensure_master_sheet
         self._ensure_master_sheet()
 
     def _ensure_master_sheet(self):
@@ -153,6 +154,9 @@ class MasterSheetManager(SheetManager):
         try:
             sheet = self.get_sheet(self.master_sheet_id)
             worksheet = sheet.sheet1
+
+            # Store the actual worksheet name (might not be "Sheet1")
+            self.worksheet_name = worksheet.title
 
             # Check if headers exist
             first_row = worksheet.row_values(1)
@@ -181,12 +185,12 @@ class MasterSheetManager(SheetManager):
         """
         # New column order: Agent_ID, SA_Email, Sheet_ID, Hostname, OS, First_Seen, Last_Beacon, Status
         row_data = [agent_id, sa_email, sheet_id or '', hostname, os_info, first_seen, last_beacon, status]
-        self.append_row(self.master_sheet_id, 'Sheet1', row_data)
+        self.append_row(self.master_sheet_id, self.worksheet_name, row_data)
         print(f"[+] Agent {agent_id[:8]}... registered in master sheet (status: {status})")
 
     def get_all_agents(self) -> List[Dict[str, Any]]:
         """Get all registered agents"""
-        return self.get_all_records(self.master_sheet_id, 'Sheet1')
+        return self.get_all_records(self.master_sheet_id, self.worksheet_name)
 
     def get_agent_sheet_id(self, agent_id: str) -> Optional[str]:
         """
@@ -228,8 +232,8 @@ class MasterSheetManager(SheetManager):
         for idx, record in enumerate(records, start=2):  # Start at 2 (1 is header)
             if record.get('Agent_ID') == agent_id:
                 # Column 3 = Sheet_ID, Column 8 = Status
-                self.update_cell(self.master_sheet_id, 'Sheet1', idx, 3, sheet_id)
-                self.update_cell(self.master_sheet_id, 'Sheet1', idx, 8, status)
+                self.update_cell(self.master_sheet_id, self.worksheet_name, idx, 3, sheet_id)
+                self.update_cell(self.master_sheet_id, self.worksheet_name, idx, 8, status)
                 print(f"[+] Updated agent {agent_id[:8]}... with sheet {sheet_id[:8]}... (status: {status})")
                 break
 
@@ -238,7 +242,7 @@ class MasterSheetManager(SheetManager):
         records = self.get_all_agents()
         for idx, record in enumerate(records, start=2):  # Start at 2 (1 is header)
             if record.get('Agent_ID') == agent_id:
-                self.update_cell(self.master_sheet_id, 'Sheet1', idx, 6, timestamp)  # Column 6 = Last_Beacon
+                self.update_cell(self.master_sheet_id, self.worksheet_name, idx, 6, timestamp)  # Column 6 = Last_Beacon
                 break
 
     def update_agent_status(self, agent_id: str, status: str):
@@ -246,7 +250,7 @@ class MasterSheetManager(SheetManager):
         records = self.get_all_agents()
         for idx, record in enumerate(records, start=2):
             if record.get('Agent_ID') == agent_id:
-                self.update_cell(self.master_sheet_id, 'Sheet1', idx, 7, status)  # Column 7 = Status
+                self.update_cell(self.master_sheet_id, self.worksheet_name, idx, 7, status)  # Column 7 = Status
                 break
 
 

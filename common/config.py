@@ -33,6 +33,48 @@ def _load_master_sheet_id():
 
 MASTER_SHEET_ID = _load_master_sheet_id()
 
+def save_master_sheet_id(sheet_id: str):
+    """
+    Save master sheet ID to persistent config file
+
+    This is called by the C2 server when it creates or initializes
+    the master sheet. The ID is saved to keys/master_config.json
+    and will be automatically loaded by agents and builders.
+
+    Args:
+        sheet_id: The master sheet ID to save
+    """
+    import json
+    from pathlib import Path
+
+    config_file = Path(__file__).parent.parent / 'keys' / 'master_config.json'
+
+    # Ensure keys/ directory exists
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+
+    # Load existing config or create new
+    config = {}
+    if config_file.exists():
+        try:
+            with open(config_file, 'r') as f:
+                config = json.load(f)
+        except:
+            pass
+
+    # Update master sheet ID
+    config['master_sheet_id'] = sheet_id
+
+    # Save
+    with open(config_file, 'w') as f:
+        json.dump(config, f, indent=2)
+
+    print(f"[+] Master sheet ID saved to: {config_file}")
+    print(f"    Agents and builders will now use: {sheet_id}")
+
+    # Update the global variable for current session
+    global MASTER_SHEET_ID
+    MASTER_SHEET_ID = sheet_id
+
 # Service account credentials paths
 AGENT_CREDENTIALS = os.getenv('APTSHEET_AGENT_CREDS', 'keys/agent_service_account.json')
 C2_CREDENTIALS = os.getenv('APTSHEET_C2_CREDS', 'keys/c2_service_account.json')
