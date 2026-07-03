@@ -85,6 +85,36 @@ class MetadataSpoofing:
     def __init__(self):
         self.platform = sys.platform
 
+    def generate_version_file(self, template: str, output_dir=None) -> str:
+        """
+        Generate a PyInstaller --version-file for Windows PE metadata.
+
+        Called at build time so the version info is baked into the .exe by
+        PyInstaller itself — no rcedit or post-build tool needed.
+
+        Args:
+            template: Template name from TEMPLATES
+            output_dir: Directory for the version file (default: builder/)
+
+        Returns:
+            Path to the generated version file, or None on error
+        """
+        if template not in self.TEMPLATES:
+            print(f"[!] Unknown template: {template}")
+            return None
+
+        metadata = self.TEMPLATES[template]
+
+        try:
+            from pathlib import Path as _Path
+            out_dir = _Path(output_dir) if output_dir else _Path(__file__).parent
+            version_file = out_dir / 'version_info.txt'
+            self._write_version_file(version_file, metadata)
+            return str(version_file)
+        except Exception as e:
+            print(f"[!] Could not generate version file: {e}")
+            return None
+
     def apply_metadata(self, binary_path: str, template: str = 'microsoft_update') -> bool:
         """
         Apply metadata template to binary
@@ -117,38 +147,44 @@ class MetadataSpoofing:
             return True
 
     def _apply_windows_metadata(self, binary_path: str, metadata: Dict) -> bool:
-        """Apply metadata to Windows PE file"""
+        """
+        Apply metadata to a Windows PE binary post-build.
+
+        Prefers rcedit if available. Otherwise advises using --version-file at
+        build time (which is more reliable and does not require extra tools).
+        """
         try:
-            # Create version info file for PyInstaller
-            version_file = self._create_windows_version_file(metadata)
-
-            print(f"[+] Metadata template created: {version_file}")
-            print(f"[*] To apply during build, use: --version-file {version_file}")
-            print(f"[*] Note: Metadata is applied at build time, not post-build")
-
-            # For post-build modification, we'd need tools like:
-            # - ResourceHacker (commercial)
-            # - rcedit (open source)
-            # Let's try rcedit if available
-
             if self._check_rcedit_available():
                 return self._apply_with_rcedit(binary_path, metadata)
-            else:
-                print(f"[!] rcedit not found - metadata must be applied at build time")
-                print(f"[*] Install: npm install -g rcedit")
-                return False
+
+            # Fallback: generate version file for the next build
+            version_file = self._write_version_file(Path('builder/version_info.txt'), metadata)
+            print(f"[!] rcedit not found — metadata cannot be applied to an existing binary.")
+            print(f"[*] For new builds, add this to your PyInstaller command:")
+            print(f"    --version-file={version_file}")
+            print(f"[*] Or install rcedit: npm install -g rcedit")
+            return False
 
         except Exception as e:
             print(f"[!] Metadata application failed: {e}")
             return False
 
-    def _create_windows_version_file(self, metadata: Dict) -> str:
-        """Create PyInstaller version file"""
-        version_template = f'''
-VSVersionInfo(
+    @staticmethod
+    def _parse_version_tuple(version_str: str) -> tuple:
+        """Parse 'A.B.C.D' string into a 4-tuple of ints for FixedFileInfo"""
+        parts = version_str.split('.')
+        padded = (parts + ['0', '0', '0', '0'])[:4]
+        return tuple(int(p) if p.isdigit() else 0 for p in padded)
+
+    def _write_version_file(self, path, metadata: Dict) -> str:
+        """Write a PyInstaller version file using the template's actual values"""
+        file_ver = self._parse_version_tuple(metadata.get('FileVersion', '1.0.0.0'))
+        prod_ver = self._parse_version_tuple(metadata.get('ProductVersion', '1.0.0.0'))
+
+        content = f'''VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(10, 0, 19041, 1234),
-    prodvers=(10, 0, 19041, 1234),
+    filevers={file_ver},
+    prodvers={prod_ver},
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -176,12 +212,10 @@ VSVersionInfo(
   ]
 )
 '''
-
-        version_file = Path('builder/version_info.txt')
-        with open(version_file, 'w', encoding='utf-8') as f:
-            f.write(version_template)
-
-        return str(version_file)
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        return str(path)
 
     def _check_rcedit_available(self) -> bool:
         """Check if rcedit is installed"""

@@ -201,6 +201,10 @@ class AptSheetCLI:
     {Style.BRIGHT_CYAN}ls{Style.RESET} [path]            {Style.DIM}List directory{Style.RESET}
     {Style.BRIGHT_CYAN}pwd{Style.RESET}                  {Style.DIM}Print working directory{Style.RESET}
 
+{Style.BOLD}{Style.YELLOW}  Builder{Style.RESET}
+    {Style.BRIGHT_CYAN}build{Style.RESET}                {Style.DIM}Build standalone agent executable{Style.RESET}
+    {Style.BRIGHT_CYAN}build{Style.RESET} --help          {Style.DIM}Show builder options{Style.RESET}
+
 {Style.BOLD}{Style.YELLOW}  System{Style.RESET}
     {Style.BRIGHT_CYAN}stats{Style.RESET}                {Style.DIM}Show server statistics{Style.RESET}
     {Style.BRIGHT_CYAN}clear{Style.RESET}                {Style.DIM}Clear screen{Style.RESET}
@@ -637,6 +641,98 @@ class AptSheetCLI:
             error_msg = str(e)
             print(f"{Style.CROSS} {Style.error('Error displaying result: ' + error_msg)}")
 
+    def cmd_build(self, args):
+        """Build a standalone agent executable"""
+        import subprocess, os
+
+        print(f"\n{Style.GEAR} {Style.BOLD}Agent Builder{Style.RESET}")
+        print(f"{Style.BRIGHT_CYAN}{'─' * 60}{Style.RESET}")
+
+        # Parse optional flags: build [--stealth] [--obfuscation N] [--name NAME]
+        master_sheet = None
+        name = 'agent'
+        obfuscation = '2'
+        stealth = False
+        metadata = 'microsoft_update'
+
+        platform = 'current'
+        i = 0
+        while i < len(args):
+            if args[i] == '--master-sheet' and i + 1 < len(args):
+                master_sheet = args[i + 1]; i += 2
+            elif args[i] == '--name' and i + 1 < len(args):
+                name = args[i + 1]; i += 2
+            elif args[i] == '--obfuscation' and i + 1 < len(args):
+                obfuscation = args[i + 1]; i += 2
+            elif args[i] == '--stealth':
+                stealth = True; i += 1
+            elif args[i] == '--metadata' and i + 1 < len(args):
+                metadata = args[i + 1]; i += 2
+            elif args[i] == '--platform' and i + 1 < len(args):
+                platform = args[i + 1]; i += 2
+            elif args[i] in ('--windows', '-w'):
+                platform = 'windows'; i += 1
+            else:
+                i += 1
+
+        # Fall back to configured master sheet ID
+        if not master_sheet:
+            try:
+                from common.config import MASTER_SHEET_ID
+                master_sheet = MASTER_SHEET_ID
+            except Exception:
+                pass
+
+        if not master_sheet:
+            print(f"{Style.CROSS} {Style.error('--master-sheet <ID> required (or configure keys/master_config.json)')}")
+            print(f"  {Style.DIM}Usage: build [--master-sheet ID] [--name NAME] [--obfuscation 1|2|3] [--stealth]{Style.RESET}")
+            return
+
+        print(f"  {Style.KEY} Master sheet: {master_sheet[:16]}...")
+        print(f"  {Style.GEAR} Name: {name}")
+        print(f"  {Style.COMPUTER} Platform: {platform}")
+        print(f"  {Style.LOCK} Obfuscation: {obfuscation}")
+        print(f"  {Style.SHIELD} Stealth: {'yes' if stealth else 'no'}")
+        print(f"  {Style.COMPUTER} Metadata: {metadata}")
+        print()
+
+        # Project root is one level above server/
+        project_root = str(Path(__file__).parent.parent)
+        build_script = os.path.join(project_root, 'builder', 'build_cli.py')
+
+        cmd = [
+            sys.executable, build_script, 'build',
+            '--master-sheet', master_sheet,
+            '--name', name,
+            '--obfuscation', obfuscation,
+            '--metadata-template', metadata,
+            '--platform', platform,
+        ]
+        if stealth:
+            cmd.append('--stealth')
+
+        print(f"{Style.ROCKET} {Style.info('Starting build...')}\n")
+
+        try:
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                cwd=project_root,
+            )
+            for line in process.stdout:
+                print(f"  {line}", end='')
+            process.wait()
+
+            if process.returncode == 0:
+                print(f"\n{Style.CHECK} {Style.success('Build completed successfully!')}")
+                print(f"{Style.FILE} {Style.dim('Check build_output/dist/ for the executable')}")
+            else:
+                print(f"\n{Style.CROSS} {Style.error('Build failed (exit code ' + str(process.returncode) + ')')}")
+        except Exception as e:
+            print(f"{Style.CROSS} {Style.error(f'Build error: {e}')}")
+
     def cmd_clear(self, args=None):
         """Clear screen"""
         import os
@@ -696,6 +792,8 @@ class AptSheetCLI:
                     self.cmd_pwd()
                 elif command == 'stats':
                     self.cmd_stats()
+                elif command == 'build':
+                    self.cmd_build(args)
                 elif command == 'clear':
                     self.cmd_clear()
                 else:

@@ -1,104 +1,124 @@
-# AptSheet — Claude Code Instructions
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Context
 
-This is an **educational security research project** building a C2 (Command & Control) framework that uses Google Sheets as a covert communication channel. This is authorized research for learning offensive security techniques.
+Educational security research project: a C2 (Command & Control) framework using Google Sheets as a covert communication channel.
 
-**Team:**
-- **Matisse** (infrastructure): GCP setup, service accounts, API quotas, integration
-- **Maria** (C2 server): Monitoring sheets, file reconstruction, command interface
-- **Johannes** (agent): Endpoint implant with exfiltration, obfuscation, jitter
+**Team roles:**
+- **Matisse** (infrastructure): GCP setup, service accounts, `common/`, credentials
+- **Maria** (C2 server): `server/`, monitoring, file reconstruction, operator interfaces
+- **Johannes** (agent): `agent/`, exfiltration, obfuscation, jitter, persistence
 
-## Architecture Overview
+## Architecture
 
 ```
 Agent (agent/) → Google Sheets API → C2 Server (server/)
 ```
 
-1. **Agent** exfiltrates files by chunking them into Google Sheets cells
-2. **Master sheet** (planned) where agents register their unique ID + dedicated sheet
-3. **Per-agent sheets** (planned) for bi-directional communication
-4. **C2 Server** monitors sheets, reconstructs files, sends commands
+**Data flow:**
+1. Agent auto-registers in a **master sheet** (status: `pending`)
+2. C2 server detects registration, creates a **per-agent sheet**, shares it with the agent's service account (status: `registered`)
+3. Agent polls its sheet for tasks and writes exfil data to the `Exfiltration` tab
+4. C2 server reconstructs files from chunks and stores them in `reconstructed/`
 
-## Current Implementation Status
+**Credentials architecture (hybrid OAuth/Service Account):**
+- Agent uses `keys/agent_service_account.json` (service account, stealth — never uses OAuth)
+- C2 server uses `keys/c2_service_account.json` + OAuth tokens from `setup_oauth.py` to create sheets in the operator's Google Drive (15 GB quota)
 
-### ✅ Completed
-- Agent chunking/encoding in [mission.py](agent/mission.py)
-- C2 file reconstruction in [c2_server_google.py](server/c2_server_google.py)
-- Jitter implementation (3-7s random delays)
-- Google Sheets API integration
+**Sheet structure:** Master sheet + per-agent sheets with three tabs: `Exfiltration`, `Tasks`, `Heartbeat`. Column schemas are defined in `common/config.py`.
 
-### ⏳ To Implement
-- Master registration sheet system
-- Per-agent sheet allocation
-- Bi-directional command system (C2 → agent)
-- CLI/WebUI management interface
-- Code obfuscation layer
+## Running the Framework
 
-## Code Style & Conventions
-
-- **Language**: Python 3.8+
-- **Comments**: French is acceptable (team preference)
-- **Chunking**: 5KB per cell (5000 char limit)
-- **Encoding**: Base64 for binary-safe transmission
-- **Sheet columns**: `Timestamp | Session_ID | Chunk_Index | Total_Chunks | Payload`
-
-## Critical Security Rules
-
-1. **Never commit credentials**: All `*.json` files are git-ignored
-2. **Service account keys** must stay out of version control
-3. **Minimal permissions**: Service accounts should only have Sheets API access
-4. **Rate limiting**: Stay within Google API quotas (100 req/100s)
-
-## File Organization
-
-```
-agent/          → Johannes's agent code
-server/             → Maria's C2 server code
-reconstructed/         → Output dir for recovered files (git-ignored)
-keys/           → Service account keys (git-ignored, not in repo)
-```
-
-## Testing Workflow
-
-1. **Agent test**: Run `mission.py` to exfiltrate a test file
-2. **C2 test**: Run `c2_server_google.py` to retrieve and reconstruct
-3. **Verify**: Check `reconstructed/` output matches original file
-
-## API Configuration
-
-- **Service account file**: Must be named in code (`SERVICE_ACCOUNT_FILE` variable)
-- **Sheet ID**: Extract from Google Sheet URL: `https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit`
-- **Sharing**: Service account email must have Editor access to the sheet
-
-## Detection Evasion Features
-
-- **Jitter**: Random delays prevent fixed-interval patterns
-- **Chunking**: Avoids single large suspicious uploads
-- **Legitimate API**: Traffic looks like normal Google Sheets usage
-
-## When Adding Features
-
-- **Agent changes** → Test with small files first
-- **C2 changes** → Verify chunk ordering and completeness checks
-- **Infrastructure** → Monitor GCP quotas and logs
-
-## Dependencies
+The `run.sh` script is the primary entry point. All commands auto-activate `venv/` if present.
 
 ```bash
-pip install gspread google-auth google-api-python-client
+# Setup
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+python3 setup_oauth.py          # One-time OAuth setup for C2 credentials
+
+# Verify setup
+./run.sh setup
+
+# Start C2 server (background daemon, creates master sheet on first launch)
+./run.sh start-server
+./run.sh server-status
+./run.sh stop-server
+
+# Start C2 server (foreground, for debugging)
+./run.sh server
+
+# Run agent (auto-registers with C2)
+./run.sh agent
+./run.sh agent-once sysinfo     # Run single command and exit
+
+# Operator CLI (Metasploit-style, communicates via Unix socket to running server)
+./run.sh cli
+./run.sh list
+./run.sh show <agent_id>
+./run.sh task <agent_id> download /path/to/file
+./run.sh task <agent_id> shell "whoami"
+./run.sh retrieve               # Reconstruct all exfiltrated files
+./run.sh files                  # List reconstructed files
+
+# Web UI (port 5000)
+./run.sh webui
+
+# Build standalone agent executable
+./run.sh build
 ```
 
-## Known Limitations
+**Direct Python equivalents** (from project root):
+```bash
+python3 run_server.py           # C2 server
+python3 run_agent.py            # Agent daemon
+python3 server/cli.py list      # CLI (requires running server)
+```
 
-- Current implementation uses a single shared sheet (not scalable)
-- No agent registration system yet
-- No command tasking from C2 → agent
-- No obfuscation layer yet
+## Key Configuration
 
-## Next Priority Items
+`common/config.py` is the single source of truth for all settings. The master sheet ID is resolved in priority order: `APTSHEET_MASTER_ID` env var → `keys/master_config.json` → auto-created on first server launch.
 
-1. Implement master registration sheet
-2. Auto-create per-agent sheets on first beacon
-3. Add command channel (C2 writes tasks, agent reads them)
-4. Build CLI interface for operator
+**Required credential files** (git-ignored, never commit):
+- `keys/agent_service_account.json`
+- `keys/c2_service_account.json`
+- `keys/master_config.json` (auto-generated by server)
+
+**Relevant env vars:** `APTSHEET_MASTER_ID`, `APTSHEET_AGENT_CREDS`, `APTSHEET_C2_CREDS`, `APTSHEET_USER_EMAIL`
+
+## Module Responsibilities
+
+| Module | Purpose |
+|--------|---------|
+| `common/config.py` | All constants: sheet columns, intervals, quotas, file paths |
+| `common/sheet_manager.py` | `SheetManager` base class + `MasterSheetManager` + `AgentSheetManager` — all Sheets API calls go through here |
+| `common/master_setup.py` | One-time master sheet creation and initialization |
+| `agent/registration.py` | Agent self-registration and state persistence (`.aptsheet_state` file) |
+| `agent/exfiltration.py` | File chunking (5000 chars/cell), Base64 encoding, upload |
+| `agent/tasking.py` | Task polling and dispatch (`download`, `shell`, `sysinfo`, `ls`, `screenshot`, `keylog`) |
+| `agent/obfuscation.py` | String/code obfuscation for stealth |
+| `agent/persistence.py` | OS-level persistence mechanisms |
+| `server/agent_session.py` | In-memory session state per agent (tasks, exfil, heartbeat) |
+| `server/file_reconstructor.py` | Chunk reassembly and file output to `reconstructed/` |
+| `server/database.py` | SQLite cache for agent/task state (reduces API calls) |
+| `server/cli_server.py` | Unix socket server that the CLI connects to |
+| `server/cli.py` | Operator CLI (communicates via socket, not direct API) |
+| `server/web_ui.py` | Flask+SocketIO web dashboard |
+| `builder/` | PyInstaller-based agent compiler with obfuscation and document embedding |
+
+## Code Style
+
+- Python 3.8+, comments in French are acceptable
+- Import pattern: `from common import import_helper` at the top of each entry point to set up `sys.path`; modules then use absolute imports (`from agent.X import Y`) with a fallback to relative imports for direct execution
+- Chunking: 5000 chars/cell, Base64 encoded
+- All API calls go through `SheetManager` — never call `gspread` directly elsewhere
+- Polling intervals in `config.py` are tuned for Google API quotas (100 req/100s)
+
+## API Quota Rules
+
+- Read quota: 100 req/100s; Write quota: 100 req/100s
+- `TASK_POLL_INTERVAL = 30s`, `HEARTBEAT_INTERVAL = 60s`, `MASTER_POLL_INTERVAL = 60s`
+- Max retries: 3, retry delay: 10s
+- When adding new polling loops, check these constants before hardcoding intervals

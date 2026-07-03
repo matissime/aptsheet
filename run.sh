@@ -45,8 +45,10 @@ CLI Commands:
 
 Utility Commands:
   setup           Check setup and dependencies
+  setup-wine      Install Windows Python in Wine (Linux → Windows cross-compile)
   diagnose        Run full diagnostic check
-  build           Build agent executable
+  build           Build agent executable (current platform)
+  build-windows   Build Windows .exe via Wine (Linux server only)
   cleanup         Clean all sheets and runtime data (preserves credentials)
   help            Show this help message
 
@@ -57,7 +59,8 @@ Examples:
   ./run.sh list                      # List agents
   ./run.sh task abc123 sysinfo       # Task agent
   ./run.sh retrieve                  # Get all files
-  ./run.sh build                     # Build agent executable
+  ./run.sh build                     # Build agent for current platform
+  ./run.sh build-windows             # Build Windows .exe (requires Wine)
 
 Documentation:
   See docs/QUICKSTART.md for getting started
@@ -321,8 +324,26 @@ case "${1:-help}" in
         if [ $# -eq 0 ]; then
             python3 builder/build_cli.py build --help
         else
-            python3 builder/build_cli.py "$@"
+            python3 builder/build_cli.py build "$@"
         fi
+        ;;
+
+    build-windows)
+        quick_deps_check
+        shift
+        echo "Building Windows .exe via Wine..."
+        if [ $# -eq 0 ]; then
+            echo "Usage: ./run.sh build-windows --master-sheet SHEET_ID [--name NAME] [--stealth]"
+            echo "       Requires: ./run.sh setup-wine  (one-time setup)"
+            exit 1
+        fi
+        python3 builder/build_cli.py build --platform windows "$@"
+        ;;
+
+    setup-wine)
+        echo "Setting up Wine builder (Linux → Windows cross-compilation)..."
+        chmod +x setup_wine_builder.sh
+        ./setup_wine_builder.sh
         ;;
 
     diagnose)
