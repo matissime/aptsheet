@@ -11,6 +11,7 @@ Features:
 - Task monitoring
 - File browser
 """
+import os
 from pathlib import Path
 import sys
 import json
@@ -39,7 +40,7 @@ from common.sheet_manager import MasterSheetManager
 app = Flask(__name__,
             template_folder='templates',
             static_folder='static')
-app.config['SECRET_KEY'] = 'change-me-in-production'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-me-in-production')
 
 # Initialize SocketIO for real-time communication
 socketio = SocketIO(app, cors_allowed_origins="*")
