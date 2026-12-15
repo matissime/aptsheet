@@ -67,7 +67,7 @@ If you can't enable Drive API, create the agent sheet manually:
 1. Go to: https://docs.google.com/spreadsheets/create
 2. Name it: `Agent_manual01`
 3. Click **Share**
-4. Add: `YOUR_SERVICE_ACCOUNT@YOUR_PROJECT_ID.iam.gserviceaccount.com`
+4. Add: `YOUR_SERVICE_ACCOUNT@PROJECT.iam.gserviceaccount.com`
 5. Set to: **Editor**
 6. Copy sheet ID from URL
 

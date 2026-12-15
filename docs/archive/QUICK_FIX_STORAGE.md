@@ -47,7 +47,7 @@ The agent will:
 1. **Create a new sheet manually:**
    - Go to: https://docs.google.com/spreadsheets/create
    - Name it: `Agent_test01`
-   - Share with service account: `YOUR_SERVICE_ACCOUNT@YOUR_PROJECT_ID.iam.gserviceaccount.com` (Editor)
+   - Share with service account: `YOUR_SERVICE_ACCOUNT@PROJECT.iam.gserviceaccount.com` (Editor)
    - Copy the sheet ID from URL
 
 2. **Create agent state file manually:**
